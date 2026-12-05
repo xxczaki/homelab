@@ -33,7 +33,7 @@ Single-node [K3s](https://k3s.io) cluster managed entirely through [Argo CD](htt
 | [policy-controller](apps/policy-controller) | Helm | v0.10.8 |
 | [sealed-secrets](apps/sealed-secrets) | Helm | v2.22.0 |
 | [system-upgrade](apps/system-upgrade) | Git + Kustomize | v0.21.1 |
-| [tailscale](apps/tailscale) | Helm | v1.106.3 |
+| [tailscale](apps/tailscale) | Helm | v1.106.4 |
 <!-- AUTO-GENERATED:apps-table:END -->
 
 ## Project structure
