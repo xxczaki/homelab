@@ -67,6 +67,18 @@ spec:
             # (prometheusOperatorObjects) scrapes hubble metrics into Mimir.
             serviceMonitor:
               enabled: true
+              # Grafana Cloud bills samples per minute, not just series: one
+              # series scraped every 10s (chart default) costs 6x the free
+              # tier's 1 DPM. Match the 120s global interval of the rest of the
+              # stack.
+              interval: 120s
+              # The egress allowlist harvest only needs the queried domains
+              # (hubble_dns_queries_total). Responses and response types
+              # repeat the same per-domain labels and roughly double the series.
+              metricRelabelings:
+                - sourceLabels: [__name__]
+                  regex: hubble_dns_(responses|response_types)_total
+                  action: drop
   destination:
     server: "https://kubernetes.default.svc"
     namespace: kube-system
