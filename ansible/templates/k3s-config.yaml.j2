@@ -23,7 +23,15 @@ kube-apiserver-arg:
   - '{{ arg }}'
 {% endfor %}
 kube-controller-manager-arg:
-{% for arg in k3s_controller_manager_args %}
+{% for arg in k3s_controller_manager_args + k3s_leader_election_args %}
+  - '{{ arg }}'
+{% endfor %}
+kube-scheduler-arg:
+{% for arg in k3s_leader_election_args %}
+  - '{{ arg }}'
+{% endfor %}
+kube-cloud-controller-manager-arg:
+{% for arg in k3s_leader_election_args %}
   - '{{ arg }}'
 {% endfor %}
 kubelet-arg:

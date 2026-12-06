@@ -22,6 +22,15 @@
       - "service-account-issuer-=https://xxczaki.github.io/homelab"
       - "service-account-jwks-uri=https://xxczaki.github.io/homelab/openid/v1/jwks.json"
 
+    # --- Leader election ---
+    # Single server, so there is no standby to fail over to. With the default
+    # 15s lease / 10s renew deadline, one multi-second etcd stall (swap or
+    # NVMe contention) makes the controller-manager or cloud-controller-manager
+    # miss a renewal, and k3s exits with "leaderelection lost" (2026-12-06).
+    k3s_leader_election_args:
+      - "leader-elect-lease-duration=60s"
+      - "leader-elect-renew-deadline=40s"
+
     # --- Controller Manager ---
     k3s_controller_manager_args:
       - "terminated-pod-gc-threshold=10"
@@ -38,6 +47,13 @@
     # server holds ~800 MB instead of ~1.2 GB for a ~550 MB live heap.
     k3s_env:
       GOGC: "50"
+
+    # --- K3s systemd overrides ---
+    # Keep the k3s cgroup (server with embedded etcd, containerd, shims) out
+    # of swap. With swappiness=100 the kernel swaps part of the k3s heap, and
+    # GC plus etcd applies then wait on swap-ins when pods push zram and the
+    # /var/swap file (same NVMe as etcd) full.
+    k3s_memory_swap_max: "0"
 
     # --- Pod Security Admission ---
     psa_default_level: "restricted"
@@ -94,6 +110,7 @@
         mode: "0755"
 
     - name: Deploy K3s config
+      tags: k3s
       ansible.builtin.template:
         src: templates/k3s-config.yaml.j2
         dest: /etc/rancher/k3s/config.yaml
@@ -106,6 +123,21 @@
         src: templates/k3s.service.env.j2
         dest: /etc/systemd/system/k3s.service.env
         mode: "0600"
+      notify: restart K3s
+
+    - name: Create K3s systemd drop-in directory
+      tags: k3s
+      ansible.builtin.file:
+        path: /etc/systemd/system/k3s.service.d
+        state: directory
+        mode: "0755"
+
+    - name: Deploy K3s systemd overrides
+      tags: k3s
+      ansible.builtin.template:
+        src: templates/k3s-service-override.conf.j2
+        dest: /etc/systemd/system/k3s.service.d/50-homelab.conf
+        mode: "0644"
       notify: restart K3s
 
     - name: Deploy Pod Security Admission config
@@ -243,6 +275,7 @@
       ansible.builtin.systemd:
         name: k3s
         state: restarted
+        daemon_reload: true
 
     - name: reload sysctl
       ansible.builtin.command:
