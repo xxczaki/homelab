@@ -84,12 +84,13 @@
       vm.page-cluster: 0
 
     # --- Swap ---
-    # zram swap in front of the 512 MB /var/swap file. Idle pages (browsers,
-    # Longhorn, Alloy) compress roughly 3:1 with zstd, so a full 2 GB zram
-    # device holds them in well under 1 GB of RAM. The file stays as a
-    # lower-priority fallback.
+    # zram only. Idle pages (browsers, Longhorn, Alloy) compress roughly 4:1
+    # with zstd, so a full ~3 GB zram device holds them in under 1 GB of RAM.
+    # There is no disk swap: the old dphys-swapfile /var/swap sat on the same
+    # NVMe as etcd, and pods swapping to it stalled etcd fsyncs. When zram is
+    # full, the OOM killer picks a pod instead.
     zram_algorithm: zstd
-    zram_percent: 25
+    zram_percent: 37
     zram_priority: 100
 
     # --- Kata Containers (VM-isolated pods, RuntimeClass in apps/kata) ---
@@ -169,6 +170,41 @@
         state: present
         update_cache: true
         cache_valid_time: 86400
+
+    # Before resizing zram, so the file's pages move into the current zram
+    # device. "Invalid argument" means it is not active, "No such file" that
+    # it is already gone.
+    - name: Turn off disk swap file
+      tags: swap
+      ansible.builtin.command:
+        cmd: swapoff /var/swap
+      register: swapoff_result
+      changed_when: swapoff_result.rc == 0
+      failed_when: >-
+        swapoff_result.rc != 0 and
+        'Invalid argument' not in swapoff_result.stderr and
+        'No such file' not in swapoff_result.stderr
+
+    # Ignore errors: the unit is gone once the package is purged below.
+    - name: Disable dphys-swapfile
+      tags: swap
+      ansible.builtin.systemd:
+        name: dphys-swapfile
+        enabled: false
+      failed_when: false
+
+    - name: Remove dphys-swapfile
+      tags: swap
+      ansible.builtin.apt:
+        name: dphys-swapfile
+        state: absent
+        purge: true
+
+    - name: Remove disk swap file
+      tags: swap
+      ansible.builtin.file:
+        path: /var/swap
+        state: absent
 
     - name: Configure zram swap
       tags: swap
