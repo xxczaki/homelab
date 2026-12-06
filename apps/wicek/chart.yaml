@@ -64,8 +64,56 @@ spec:
             enabled: true
             hostname: wicek-webhooks
             funnel: true
+        # Egress allowlist for the main pod (agent, broker and the general
+        # chromium sidecar share its network). Limits where a prompt-injected
+        # agent can send data. Built from the broker hosts, the code and 30
+        # days of the agent's tool calls in Loki. Readers and the account
+        # browser have their own policies. Watch for drops after changes:
+        #   kubectl -n kube-system exec ds/cilium -c cilium-agent -- \
+        #     hubble observe -f --verdict DROPPED --from-pod wicek/<wicek-chart pod>
         networkPolicy:
+          provider: cilium
+          # IMAP for the broker's mail gateway (imap.mail.me.com)
           extraEgressPorts: [993]
+          cilium:
+            allowedFQDNs:
+              # Claude API
+              - api.anthropic.com
+              # WebFetch checks each domain here before fetching
+              - claude.ai
+              # Discord bot: REST, gateway (incl. resume gateways), attachments
+              - discord.com
+              - gateway.discord.gg
+              - "*.discord.gg"
+              - cdn.discordapp.com
+              - media.discordapp.net
+              # GitHub: broker hosts, git, and the install-gh init container
+              # (runs before the broker; the pod won't start without it)
+              - github.com
+              - api.github.com
+              - uploads.github.com
+              - codeload.github.com
+              - objects.githubusercontent.com
+              - release-assets.githubusercontent.com
+              - raw.githubusercontent.com
+              # Broker hosts
+              - parsify.grafana.net
+              - "*.icloud.com"
+              - imap.mail.me.com
+              - sheets.googleapis.com
+              - oauth2.googleapis.com
+              - my.1password.com
+              # Seen in the agent's tool calls (30 days of Loki, Dec 2026)
+              - pypi.org
+              - files.pythonhosted.org
+              - registry.npmjs.org
+              - v6.bvg.transport.rest
+              - sbahn.berlin
+              - www.berlin.de
+              - claude.com
+            allowedCIDRs:
+              # UniFi controller (broker host)
+              - 10.10.10.1/32
         readersDefaults:
           memory: 512Mi
           callbackBaseUrl: https://wicek-webhooks.tail12a84.ts.net
