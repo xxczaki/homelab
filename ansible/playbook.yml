@@ -26,7 +26,7 @@
     # Single server, so there is no standby to fail over to. With the default
     # 15s lease / 10s renew deadline, one multi-second etcd stall (swap or
     # NVMe contention) makes the controller-manager or cloud-controller-manager
-    # miss a renewal, and k3s exits with "leaderelection lost" (2026-12-06).
+    # miss a renewal, and k3s exits with "leaderelection lost".
     k3s_leader_election_args:
       - "leader-elect-lease-duration=60s"
       - "leader-elect-renew-deadline=40s"
