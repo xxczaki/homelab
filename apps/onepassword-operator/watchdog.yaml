@@ -93,7 +93,11 @@ spec:
                   set -eu
                   messages=$(kubectl get onepassworditems -n wicek -o jsonpath='{range .items[*]}{.metadata.name}{": "}{.status.conditions[?(@.type=="Ready")].message}{"\n"}{end}')
                   wedged=$(echo "$messages" | grep 'out of bounds memory access' || true)
-                  if [ -n "$wedged" ]; then
+                  if [ -n "$wedged" ] && ! nslookup my.1password.com >/dev/null 2>&1; then
+                    # A restart during a WAN/DNS outage just crashloops the
+                    # operator. Wait for the next run once 1Password resolves.
+                    echo "1Password SDK is wedged, but my.1password.com does not resolve. Skipping restart."
+                  elif [ -n "$wedged" ]; then
                     echo "1Password SDK is wedged, restarting the operator. Affected items:"
                     echo "$wedged" | cut -d: -f1
                     kubectl -n onepassword rollout restart deployment/onepassword-connect-operator

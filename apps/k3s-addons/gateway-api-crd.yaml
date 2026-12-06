@@ -1,0 +1,23 @@
+# Overrides for the gateway-api-crd HelmChart that k3s ships in
+# /var/lib/rancher/k3s/server/manifests. k3s owns that file and rewrites it on
+# every start, so changes go here instead.
+#
+# v1.37.3+k3s1 ships the chart with both `takeOwnership: true` (which forces
+# server-side apply off) and `forceConflicts: true`. Helm rejects that combo
+# ("forceConflicts enabled when serverSideApply disabled"), so every
+# helm-install job fails, bumps the release revision, and the new revision
+# makes helm-controller replace the job. Result: a new job every ~10 s and a
+# ~900 KB release Secret written to etcd each time.
+# Upstream: https://github.com/k3s-io/k3s/issues/15101
+#
+# Remove this once a k3s release fixes the packaged manifest.
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: gateway-api-crd
+  namespace: kube-system
+spec:
+  forceConflicts: false
+  # The CRD defaults this to `reinstall`, which would override the packaged
+  # chart's `retry` and uninstall + reinstall the chart on any failure.
+  failurePolicy: retry
