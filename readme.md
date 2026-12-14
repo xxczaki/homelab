@@ -12,7 +12,7 @@ Single-node [K3s](https://k3s.io) cluster managed entirely through [Argo CD](htt
 - **Storage:** [Longhorn](https://longhorn.io) with [Backblaze B2](https://www.backblaze.com/cloud-storage) backups
 - **Monitoring:** [Grafana Cloud](https://grafana.com/products/cloud/) (Prometheus, Loki, Tempo) – alerting & OnCall managed via [Terraform](terraform/grafana)
 - **DNS:** [Pi-hole](https://pi-hole.net)
-- **Secrets:** [Sealed Secrets](https://github.com/bitnami-labs/sealed-secrets)
+- **Secrets:** [1Password Operator](https://github.com/1Password/onepassword-operator) (`Homelab` and `Wicek` vaults)
 - **Infrastructure as Code:** [Terraform](https://www.terraform.io) (Grafana Cloud) + [Ansible](https://www.ansible.com) (node config)
 - **Dependency updates:** [Renovate](https://github.com/renovatebot/renovate)
 
@@ -43,7 +43,7 @@ Single-node [K3s](https://k3s.io) cluster managed entirely through [Argo CD](htt
 ├── apps/                        # Argo CD application manifests
 │   └── <app>/
 │       ├── application.yaml     # Argo CD Application resource
-│       ├── secret.yaml          # Sealed Secret (if needed)
+│       ├── onepassword-item.yaml # 1Password-synced Secret (if needed)
 │       └── resources/           # Additional resources (if needed)
 ├── ansible/                     # Node provisioning playbooks
 │   ├── playbook.yml
@@ -53,10 +53,7 @@ Single-node [K3s](https://k3s.io) cluster managed entirely through [Argo CD](htt
 │   └── grafana/                 # Grafana Cloud config (contact points, OnCall, notification policies)
 ├── policy.hujson                # Tailscale ACL policy (GitOps-managed)
 ├── scripts/                     # Utility scripts
-│   ├── seal-secrets.sh
-│   ├── extract-secrets.sh
 │   └── generate-apps-table.sh
-├── secrets/                     # Raw secrets (git-ignored)
 └── root-application.yaml        # Root Argo CD Application
 ```
 
@@ -66,7 +63,7 @@ Single-node [K3s](https://k3s.io) cluster managed entirely through [Argo CD](htt
 
 - A K3s node (provisioned with the Ansible playbook in `ansible/`)
 - `kubectl` configured for the cluster
-- [`kubeseal`](https://github.com/bitnami-labs/sealed-secrets?tab=readme-ov-file#kubeseal) CLI for secret management
+- [`op`](https://developer.1password.com/docs/cli/) CLI signed in to the 1Password account
 
 ### Bootstrap
 
@@ -86,20 +83,15 @@ Single-node [K3s](https://k3s.io) cluster managed entirely through [Argo CD](htt
 
 ### Secrets
 
-To seal secrets for the cluster:
+No secrets live in this repository, not even encrypted ones. Every Kubernetes `Secret` is a `OnePasswordItem` that the [1Password Operator](https://github.com/1Password/onepassword-operator) syncs from the `Homelab` vault (or `Wicek`, for wicek's own credentials). The operator polls hourly; to roll out a changed item sooner, restart the operator.
+
+The operator's own service account token is the one bootstrap secret. It is stored in the `Homelab` vault as `onepassword-operator-service-account` and created by hand on a fresh cluster:
 
 ```sh
-$ ./scripts/seal-secrets.sh
+$ kubectl create namespace onepassword
+$ kubectl -n onepassword create secret generic onepassword-service-account-token \
+    --from-literal=token="$(op read 'op://Homelab/onepassword-operator-service-account/credential')"
 ```
-
-To extract raw secrets from a running cluster:
-
-```sh
-$ ./scripts/extract-secrets.sh
-```
-
-> [!NOTE]
-> Raw secrets are stored in `secrets/` and are git-ignored. Only sealed (encrypted) versions are committed.
 
 ## AI disclosure
 
