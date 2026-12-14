@@ -38,6 +38,10 @@
     # --- Kubelet ---
     k3s_kubelet_args:
       - "streaming-connection-idle-timeout=5m"
+      # TLS 1.3 only: Go offers hybrid post-quantum key exchange
+      # (X25519MLKEM768) only in TLS 1.3, so this blocks downgrades to classical
+      # ECDHE. The cipher suite list below then only matters if this is relaxed.
+      - "tls-min-version=VersionTLS13"
       - "tls-cipher-suites=TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305,TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305"
       - "image-gc-high-threshold=60"
       - "image-gc-low-threshold=40"
