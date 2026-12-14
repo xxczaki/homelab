@@ -100,6 +100,16 @@
     kata_config_dir: "{{ kata_dir }}/share/defaults/kata-containers/runtime-rs"
     kata_default_memory_mb: 256
 
+    # --- Tailscale (host tailscaled) ---
+    # Keep this at or above the operator chart in apps/tailscale: post-quantum
+    # WireGuard key exchange (ML-KEM-768) needs 1.106+ on both peers. Renovate
+    # bumps both in one PR (see renovate.json). Apply over the LAN
+    # (-e ansible_host=10.10.10.10): the upgrade restarts tailscaled, which
+    # drops Tailscale SSH sessions.
+    # renovate: datasource=deb depName=tailscale registryUrl=https://pkgs.tailscale.com/stable/debian?suite=bookworm&components=main&binaryArch=arm64
+    tailscale_version: "1.106.5"
+    tailscale_keyring_sha256: "3e03dacf222698c60b8e2f990b809ca1b3e104de127767864284e6c228f1fb39"
+
     # --- Boot ---
     boot_cmdline: "console=serial0,115200 console=tty1 root=PARTUUID=3e6aa092-02 rootfstype=ext4 fsck.repair=yes rootwait cgroup_memory=1 cgroup_enable=memory cfg80211.ieee80211_regdom=PL"
 
@@ -288,6 +298,44 @@
         dest: /var/lib/rancher/k3s/agent/etc/containerd/config-v3.toml.d/kata.toml
         mode: "0644"
       notify: restart K3s
+
+    - name: Install Tailscale apt key
+      tags: tailscale
+      ansible.builtin.get_url:
+        url: https://pkgs.tailscale.com/stable/debian/bookworm.noarmor.gpg
+        dest: /usr/share/keyrings/tailscale-archive-keyring.gpg
+        checksum: "sha256:{{ tailscale_keyring_sha256 }}"
+        mode: "0644"
+
+    # Replaces the old raspbian bullseye source the node was set up with.
+    - name: Add Tailscale apt repository
+      tags: tailscale
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list.d/tailscale.list
+        content: |
+          deb [signed-by=/usr/share/keyrings/tailscale-archive-keyring.gpg] https://pkgs.tailscale.com/stable/debian bookworm main
+        mode: "0644"
+
+    # Held so a manual apt upgrade can't move it off the pinned version.
+    - name: Install Tailscale
+      tags: tailscale
+      ansible.builtin.apt:
+        name: "tailscale={{ tailscale_version }}"
+        update_cache: true
+        allow_change_held_packages: true
+
+    - name: Hold Tailscale package
+      tags: tailscale
+      ansible.builtin.dpkg_selections:
+        name: tailscale
+        selection: hold
+
+    - name: Enable tailscaled
+      tags: tailscale
+      ansible.builtin.systemd:
+        name: tailscaled
+        enabled: true
+        state: started
 
     - name: Deploy boot cmdline
       ansible.builtin.template:

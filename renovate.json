@@ -4,11 +4,27 @@
 	"argocd": {
 		"fileMatch": ["apps/.+\\.yaml$"]
 	},
+	"customManagers": [
+		{
+			"description": "Pinned versions in the Ansible playbook, marked with a `# renovate:` comment",
+			"customType": "regex",
+			"managerFilePatterns": ["/^ansible/playbook\\.yml$/"],
+			"matchStrings": [
+				"# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) registryUrl=(?<registryUrl>\\S+)\\n\\s*\\w+_version: \"(?<currentValue>[^\"]+)\""
+			],
+			"versioningTemplate": "{{#if (equals datasource 'deb')}}deb{{else}}semver{{/if}}"
+		}
+	],
 	"packageRules": [
 		{
 			"description": "Hold Cilium below 1.19.2: >=1.19.2 makes the IPv6 SNAT helpers global BPF functions that need vmlinux BTF, which the Raspberry Pi OS kernel lacks — breaks the LB/L2 datapath (cilium/cilium#45224). Unpin once the node runs a BTF-enabled kernel. See apps/cilium/application.yaml.",
 			"matchPackageNames": ["cilium"],
 			"allowedVersions": "<1.19.2"
+		},
+		{
+			"description": "Move host tailscaled (ansible/playbook.yml) and the operator chart (apps/tailscale) together: post-quantum key exchange needs 1.106+ on both ends, so the node must not lag the proxies.",
+			"matchPackageNames": ["tailscale", "tailscale-operator"],
+			"groupName": "tailscale"
 		}
 	],
 	"ignoreTests": true
