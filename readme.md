@@ -10,10 +10,10 @@ Single-node [K3s](https://k3s.io) cluster managed entirely through [Argo CD](htt
 - **GitOps:** [Argo CD](https://argoproj.github.io/cd/)
 - **Networking:** [Cilium](https://cilium.io) (eBPF-based CNI) + [Tailscale](https://tailscale.com) (mesh VPN, [GitOps-managed ACLs](policy.hujson))
 - **Storage:** [Longhorn](https://longhorn.io) with [Backblaze B2](https://www.backblaze.com/cloud-storage) backups
-- **Monitoring:** [Grafana Cloud](https://grafana.com/products/cloud/) (Prometheus, Loki, Tempo) – alerting & OnCall managed via [Terraform](terraform/grafana)
+- **Monitoring:** [Grafana Cloud](https://grafana.com/products/cloud/) (Prometheus, Loki, Tempo) – alerting & OnCall managed via [OpenTofu](terraform/grafana)
 - **DNS:** [Pi-hole](https://pi-hole.net)
 - **Secrets:** [1Password Operator](https://github.com/1Password/onepassword-operator) (`Homelab` and `Wicek` vaults)
-- **Infrastructure as Code:** [Terraform](https://www.terraform.io) (Grafana Cloud) + [Ansible](https://www.ansible.com) (node config)
+- **Infrastructure as Code:** [OpenTofu](https://opentofu.org) (Grafana Cloud, run by GitHub Actions, state encrypted in Backblaze B2) + [Ansible](https://www.ansible.com) (node config)
 - **Dependency updates:** [Renovate](https://github.com/renovatebot/renovate)
 
 ## Applications
@@ -91,6 +91,14 @@ The operator's own service account token is the one bootstrap secret. It is stor
 $ kubectl create namespace onepassword
 $ kubectl -n onepassword create secret generic onepassword-service-account-token \
     --from-literal=token="$(op read 'op://Homelab/onepassword-operator-service-account/credential')"
+```
+
+OpenTofu inputs (Grafana tokens, the B2 state key and the state encryption passphrase) live in the `Homelab CI` vault, item `tofu-grafana`. GitHub Actions reads them with a read-only service account whose token is the repository secret `OP_SERVICE_ACCOUNT_TOKEN`. To run OpenTofu locally:
+
+```sh
+$ cd terraform/grafana
+$ op run --env-file=tofu.env -- tofu init
+$ op run --env-file=tofu.env -- tofu plan
 ```
 
 ## AI disclosure
