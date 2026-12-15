@@ -1,5 +1,5 @@
 terraform {
-  required_version = ">= 1.10.0"
+  required_version = ">= 1.17.3"
 
   # State lives in a private Backblaze B2 bucket. B2 credentials come from
   # AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY (1Password "Homelab CI" vault).
