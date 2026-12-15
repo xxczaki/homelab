@@ -26,3 +26,9 @@ variable "wicek_webhook_token" {
   type        = string
   sensitive   = true
 }
+
+variable "state_passphrase" {
+  description = "Passphrase for OpenTofu state and plan encryption"
+  type        = string
+  sensitive   = true
+}

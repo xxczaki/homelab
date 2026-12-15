@@ -1,0 +1,68 @@
+name: OpenTofu (Grafana)
+
+on:
+  pull_request:
+    paths:
+      - "terraform/grafana/**"
+      - ".github/workflows/tofu-grafana.yml"
+  push:
+    branches: [main]
+    paths:
+      - "terraform/grafana/**"
+      - ".github/workflows/tofu-grafana.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+# One run at a time: the B2 backend has no state locking.
+concurrency:
+  group: tofu-grafana
+  cancel-in-progress: false
+
+jobs:
+  tofu:
+    # Fork PRs get no secrets; only run for branches in this repo.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: terraform/grafana
+    env:
+      TF_IN_AUTOMATION: "1"
+      TF_INPUT: "0"
+      TF_VAR_grafana_url: https://parsify.grafana.net
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_wrapper: false
+
+      - name: Load secrets from 1Password
+        uses: 1password/load-secrets-action@55bb48c218ea7595f76ba4566718d9d09d9ab9c8 # v5.0.2
+        with:
+          export-env: true
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          AWS_ACCESS_KEY_ID: op://Homelab CI/tofu-grafana/b2_key_id
+          AWS_SECRET_ACCESS_KEY: op://Homelab CI/tofu-grafana/b2_application_key
+          TF_VAR_state_passphrase: op://Homelab CI/tofu-grafana/state_passphrase
+          TF_VAR_grafana_sa_token: op://Homelab CI/tofu-grafana/grafana_sa_token
+          TF_VAR_oncall_access_token: op://Homelab CI/tofu-grafana/oncall_access_token
+          TF_VAR_discord_webhook_url: op://Homelab CI/tofu-grafana/discord_webhook_url
+          TF_VAR_wicek_webhook_token: op://Homelab CI/tofu-grafana/wicek_webhook_token
+
+      - run: tofu init -lockfile=readonly
+
+      - run: tofu validate
+
+      - name: Plan
+        run: tofu plan -out=tfplan
+
+      - name: Apply
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: tofu apply tfplan
