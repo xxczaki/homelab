@@ -34,8 +34,6 @@ let
               "tailscale"
               "monitoring"
               "longhorn"
-              "default"
-              "cilium-test-1"
             ];
           };
         };
@@ -63,7 +61,7 @@ let
       "10.43.0.0/16"
       "2001:cafe:43::/112"
     ];
-    # Cilium replaces flannel, kube-proxy and the network policy controller.
+    # Cilium replaces flannel, kube-proxy, and the network policy controller.
     flannel-backend = "none";
     disable-network-policy = true;
     disable-kube-proxy = true;
@@ -76,7 +74,13 @@ let
     protect-kernel-defaults = true;
     secrets-encryption = true;
     kube-apiserver-arg = [
-      "enable-admission-plugins=NodeRestriction"
+      # DenyServiceExternalIPs: nothing here uses Service externalIPs, and
+      # they let anyone who can create a Service hijack traffic to any IP.
+      "enable-admission-plugins=NodeRestriction,DenyServiceExternalIPs"
+      # TLS 1.3 only, on the API server and the K3s listener in front of it.
+      # Go offers hybrid post-quantum key exchange (X25519MLKEM768) only in
+      # TLS 1.3, so this blocks downgrades to classical ECDHE.
+      "tls-min-version=VersionTLS13"
       "admission-control-config-file=${psa}"
       # Public OIDC issuer for service account tokens (discovery docs on GitHub
       # Pages, see oidc/). The trailing "-" makes k3s prepend it, so it signs
@@ -89,11 +93,9 @@ let
     kube-cloud-controller-manager-arg = leaderElection;
     kubelet-arg = [
       "streaming-connection-idle-timeout=5m"
-      # TLS 1.3 only: Go offers hybrid post-quantum key exchange
-      # (X25519MLKEM768) only in TLS 1.3, so this blocks downgrades to classical
-      # ECDHE. The cipher suite list below then only matters if this is relaxed.
+      # TLS 1.3 only, same as the API server. No cipher suite list: Go does
+      # not let TLS 1.3 suites be configured, and all of them are strong.
       "tls-min-version=VersionTLS13"
-      "tls-cipher-suites=TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305,TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305"
       "image-gc-high-threshold=60"
       "image-gc-low-threshold=40"
     ];
@@ -112,8 +114,8 @@ in
 {
   # --- K3s ---
   # The version comes from flake.lock (nixpkgs-unstable). Upgrades are a lock
-  # bump plus a rebuild. It must never go below what the node last ran: etcd
-  # can't be downgraded.
+  # bump plus a rebuild.
+  # TODO: take K3s from stable nixpkgs once it carries this version.
   services.k3s = {
     enable = true;
     package = unstable.k3s_1_37;
@@ -149,13 +151,11 @@ in
     enable = true;
     name = "iqn.1993-08.org.debian:01:a0434d7879ee";
   };
-  boot.supportedFilesystems = [ "nfs" ];
   environment.systemPackages = with pkgs; [
     cryptsetup
-    nfs-utils
     openiscsi
   ];
-  # Longhorn enters the host's mount namespace and looks for iscsiadm, mount
+  # Longhorn enters the host's mount namespace and looks for iscsiadm, mount,
   # and friends on a fixed PATH that NixOS doesn't populate.
   systemd.tmpfiles.rules = [ "L+ /usr/local/bin - - - - /run/current-system/sw/bin/" ];
 }

@@ -47,7 +47,7 @@ Single-node [K3s](https://k3s.io) cluster managed entirely through [Argo CD](htt
 │       └── resources/           # Additional resources (if needed)
 ├── nixos/                       # Node operating system (NixOS flake)
 │   ├── flake.nix
-│   └── hosts/raspberrypi/       # Base system, K3s, Kata, disk layouts
+│   └── hosts/raspberrypi/       # Base system, K3s, Kata, disk layout
 ├── terraform/
 │   └── grafana/                 # Grafana Cloud config (contact points, OnCall, notification policies)
 ├── policy.hujson                # Tailscale ACL policy (GitOps-managed)
@@ -76,15 +76,15 @@ Single-node [K3s](https://k3s.io) cluster managed entirely through [Argo CD](htt
 
 ### Node
 
-The Pi runs NixOS from `nixos/`. K3s, Tailscale, Kata Containers, swap and kernel settings are all set there. To apply a change, run this on the Pi:
+The Pi runs NixOS from `nixos/`. K3s, Tailscale, Kata Containers, swap, and kernel settings are all set there. To apply a change, run this on the Pi:
 
 ```sh
 $ sudo nixos-rebuild switch --flake 'github:xxczaki/homelab?dir=nixos#raspberrypi'
 ```
 
-K3s and Tailscale versions come from `nixpkgs-unstable` in `nixos/flake.lock`, so upgrading them is a lock update (`nix flake update nixpkgs-unstable`) followed by a rebuild. K3s must never go down a version: etcd can't be downgraded.
+K3s and Tailscale versions come from `nixpkgs-unstable` in `nixos/flake.lock`, so upgrading them is a lock update (`nix flake update nixpkgs-unstable`) followed by a rebuild.
 
-The boot partition keeps the last few generations under `nixos/`. If a new one does not boot, point `os_prefix` in `config.txt` at an older one. For anything worse, `nix build ./nixos#sd-image` (on aarch64 Linux) builds an SD card image of the same system without K3s. The Pi tries the SD card before the NVMe drive, so inserting the card is enough to boot it.
+The boot partition keeps the last few generations under `nixos/`. If a new one does not boot, point `os_prefix` in `config.txt` at an older one. The Pi tries the SD card before the NVMe drive, so a rescue system on a card boots by just inserting it.
 
 ### Secrets
 

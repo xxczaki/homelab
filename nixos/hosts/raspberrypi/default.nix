@@ -26,7 +26,7 @@ in
     "cgroup_enable=memory"
     "cgroup_memory=1"
   ];
-  # Headless node: no audio, camera or display overlays.
+  # Headless node: no audio, camera, or display overlays.
   hardware.raspberry-pi.config.all = {
     options = {
       camera_auto_detect.enable = false;
@@ -66,6 +66,8 @@ in
     ManageForeignRoutes = false;
     ManageForeignRoutingPolicyRules = false;
   };
+  # No LLMNR responder: nothing on this network resolves names that way.
+  services.resolved.settings.Resolve.LLMNR = "false";
   systemd.network.networks."10-eth0" = {
     matchConfig.Name = "eth0";
     address = [
