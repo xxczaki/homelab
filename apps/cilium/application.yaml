@@ -23,6 +23,11 @@ spec:
         routingMode: native
         ipv4NativeRoutingCIDR: 10.42.0.0/24
         ipv6NativeRoutingCIDR: 2001:cafe:42::/64
+        bpf:
+          # Pods have no routable IPv6, so the node NATs them on both families.
+          # The eBPF NAT keeps each pod's source port, which lets the Tailscale
+          # proxies hole-punch direct connections.
+          masquerade: true
         kubeProxyReplacement: true
         socketLB:
           hostNamespaceOnly: true
