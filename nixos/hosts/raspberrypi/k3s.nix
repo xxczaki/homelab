@@ -87,6 +87,10 @@ let
       # new tokens while the in-cluster default issuer stays accepted.
       "service-account-issuer-=https://xxczaki.github.io/homelab"
       "service-account-jwks-uri=https://xxczaki.github.io/homelab/openid/v1/jwks.json"
+      # Pod tokens expire after the hour the kubelet asks for, and the kubelet
+      # swaps in a fresh one before that. By default the API server quietly
+      # stretches them to a year for clients that never reload the file.
+      "service-account-extend-token-expiration=false"
     ];
     kube-controller-manager-arg = [ "terminated-pod-gc-threshold=10" ] ++ leaderElection;
     kube-scheduler-arg = leaderElection;
@@ -101,6 +105,14 @@ let
       "tls-min-version=VersionTLS13"
       "image-gc-high-threshold=60"
       "image-gc-low-threshold=40"
+      # Cap on processes and threads per pod, so a fork bomb or a thread leak
+      # in one pod cannot use up the node's PIDs. The busiest pod (the Longhorn
+      # instance manager) peaks at about 400.
+      "pod-max-pids=4096"
+      # Containers that set no seccomp profile get the runtime's default one
+      # instead of running unconfined. Privileged containers and ones that
+      # ask for Unconfined (the Cilium agent) are not affected.
+      "seccomp-default=true"
     ];
   };
 
