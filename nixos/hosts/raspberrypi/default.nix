@@ -72,16 +72,12 @@ in
     matchConfig.Name = "eth0";
     address = [
       "10.10.10.10/24"
-      # Fixed link-local address. It is one of the K3s node IPs, so it must
-      # not change.
-      "fe80::c196:2a41:e1c0:79d7/64"
+      # Fixed address in the LAN's ULA prefix. It is the node's IPv6 address
+      # in K3s, so it must not change. The prefix the ISP delegates does.
+      "fd2b:55e1:1a4c:10::10/64"
     ];
     gateway = [ "10.10.10.1" ];
-    networkConfig = {
-      IPv6AcceptRA = true;
-      # Don't generate a second link-local address next to the fixed one.
-      IPv6LinkLocalAddressGenerationMode = "none";
-    };
+    networkConfig.IPv6AcceptRA = true;
     # The router advertises Pi-hole as DNS. See nameservers above.
     ipv6AcceptRAConfig.UseDNS = false;
     linkConfig.RequiredForOnline = "routable";

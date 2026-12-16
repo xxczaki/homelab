@@ -51,7 +51,7 @@ let
   ];
 
   config = yaml.generate "k3s-config.yaml" {
-    node-ip = "10.10.10.10,fe80::c196:2a41:e1c0:79d7";
+    node-ip = "10.10.10.10,fd2b:55e1:1a4c:10::10";
     tls-san = "100.67.31.43";
     cluster-cidr = [
       "10.42.0.0/16"
