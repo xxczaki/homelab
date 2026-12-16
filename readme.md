@@ -1,6 +1,6 @@
 # xxczaki/homelab
 
-> A GitOps-managed Kubernetes homelab running on a Raspberry Pi, powered by Argo CD
+> A GitOps-managed Kubernetes homelab running on a Raspberry Pi with NixOS, powered by Argo CD
 
 Single-node [K3s](https://k3s.io) cluster managed entirely through [Argo CD](https://argoproj.github.io/cd/) using the [app-of-apps pattern](https://argo-cd.readthedocs.io/en/stable/operator-manual/cluster-bootstrapping/#app-of-apps-pattern). Changes merged to `main` are automatically synced to the cluster using a GitHub webhook.
 
@@ -13,7 +13,7 @@ Single-node [K3s](https://k3s.io) cluster managed entirely through [Argo CD](htt
 - **Monitoring:** [Grafana Cloud](https://grafana.com/products/cloud/) (Prometheus, Loki, Tempo) – alerting & OnCall managed via [OpenTofu](terraform/grafana)
 - **DNS:** [Pi-hole](https://pi-hole.net)
 - **Secrets:** [1Password Operator](https://github.com/1Password/onepassword-operator) (`Homelab` and `Wicek` vaults)
-- **Infrastructure as Code:** [OpenTofu](https://opentofu.org) (Grafana Cloud, run by GitHub Actions, state encrypted in Backblaze B2) + [Ansible](https://www.ansible.com) (node config)
+- **Infrastructure as Code:** [OpenTofu](https://opentofu.org) (Grafana Cloud, run by GitHub Actions, state encrypted in Backblaze B2) + [NixOS](https://nixos.org) (node config, via [nixos-raspberrypi](https://github.com/nvmd/nixos-raspberrypi))
 - **Dependency updates:** [Renovate](https://github.com/renovatebot/renovate)
 
 ## Applications
@@ -45,10 +45,9 @@ Single-node [K3s](https://k3s.io) cluster managed entirely through [Argo CD](htt
 │       ├── application.yaml     # Argo CD Application resource
 │       ├── onepassword-item.yaml # 1Password-synced Secret (if needed)
 │       └── resources/           # Additional resources (if needed)
-├── ansible/                     # Node provisioning playbooks
-│   ├── playbook.yml
-│   ├── inventory.yml
-│   └── templates/
+├── nixos/                       # Node operating system (NixOS flake)
+│   ├── flake.nix
+│   └── hosts/raspberrypi/       # Base system, K3s, Kata, disk layout
 ├── terraform/
 │   └── grafana/                 # Grafana Cloud config (contact points, OnCall, notification policies)
 ├── policy.hujson                # Tailscale ACL policy (GitOps-managed)
@@ -61,25 +60,31 @@ Single-node [K3s](https://k3s.io) cluster managed entirely through [Argo CD](htt
 
 ### Prerequisites
 
-- A K3s node (provisioned with the Ansible playbook in `ansible/`)
+- A Raspberry Pi 5 running the NixOS config in `nixos/` (see [Node](#node))
 - `kubectl` configured for the cluster
 - [`op`](https://developer.1password.com/docs/cli/) CLI signed in to the 1Password account
 
 ### Bootstrap
 
-1. Provision the node:
-
-   ```sh
-   $ cd ansible && ansible-playbook playbook.yml
-   ```
-
-2. Install the root application:
+1. Install the root application:
 
    ```sh
    $ kubectl apply -f root-application.yaml
    ```
 
    Argo CD will discover and sync all applications in `apps/` automatically.
+
+### Node
+
+The Pi runs NixOS from `nixos/`. K3s, Tailscale, Kata Containers, swap, and kernel settings are all set there. To apply a change, run this on the Pi:
+
+```sh
+$ sudo nixos-rebuild switch --flake 'github:xxczaki/homelab?dir=nixos#raspberrypi'
+```
+
+K3s and Tailscale versions come from `nixpkgs-unstable` in `nixos/flake.lock`, so upgrading them is a lock update (`nix flake update nixpkgs-unstable`) followed by a rebuild.
+
+The boot partition keeps the last few generations under `nixos/`. If a new one does not boot, point `os_prefix` in `config.txt` at an older one. The Pi tries the SD card before the NVMe drive, so a rescue system on a card boots by just inserting it.
 
 ### Secrets
 

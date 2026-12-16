@@ -19,7 +19,7 @@ spec:
         configs:
           params:
             server.insecure: true
-            application.namespaces: discord-bot, tailscale, pi-hole, monitoring, longhorn, kube-system, system-upgrade, wicek
+            application.namespaces: discord-bot, tailscale, pi-hole, monitoring, longhorn, kube-system, wicek
           secret:
             createSecret: false
           cm:
