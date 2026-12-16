@@ -128,10 +128,8 @@ in
       PermitRootLogin = "no";
     };
   };
-  programs.zsh.enable = true;
   users.users.xxczaki = {
     isNormalUser = true;
-    shell = pkgs.zsh;
     # wheel is the admin group: its members may use sudo.
     extraGroups = [ "wheel" ];
     openssh.authorizedKeys.keys = [
