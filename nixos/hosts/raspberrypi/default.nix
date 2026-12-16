@@ -113,8 +113,7 @@ in
   };
 
   # --- Tailscale (host tailscaled) ---
-  # Keep this at or above the operator chart in apps/tailscale: post-quantum
-  # WireGuard key exchange (ML-KEM-768) needs 1.106+ on both peers.
+  # Keep this at or above the operator chart in apps/tailscale.
   services.tailscale = {
     enable = true;
     package = unstable.tailscale;
@@ -133,8 +132,10 @@ in
   users.users.xxczaki = {
     isNormalUser = true;
     shell = pkgs.zsh;
+    # wheel is the admin group: its members may use sudo.
     extraGroups = [ "wheel" ];
     openssh.authorizedKeys.keys = [
+      # The key registered on github.com/xxczaki
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFkLZzVF/KjCgHwA0VMxlN2KgyU6t00VdooCYFUlAhV+"
     ];
   };
