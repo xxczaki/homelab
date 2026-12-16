@@ -147,7 +147,6 @@ in
   # --- Longhorn host requirements ---
   services.openiscsi = {
     enable = true;
-    # The initiator name Raspberry Pi OS generated.
     name = "iqn.1993-08.org.debian:01:a0434d7879ee";
   };
   boot.supportedFilesystems = [ "nfs" ];

@@ -1,4 +1,4 @@
-# The NVMe drive, with the partition layout Raspberry Pi OS created.
+# The NVMe drive.
 { ... }:
 {
   fileSystems."/" = {

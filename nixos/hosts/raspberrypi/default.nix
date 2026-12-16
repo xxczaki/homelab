@@ -56,8 +56,8 @@ in
       "1.1.1.1"
       "9.9.9.9"
     ];
-    # Same as on Raspberry Pi OS, which had none. Cilium owns the datapath and
-    # the node is only reachable from the LAN and the tailnet.
+    # No host firewall: Cilium owns the datapath and the node is only reachable
+    # from the LAN and the tailnet.
     firewall.enable = false;
   };
   # Cilium installs its own routes and policy rules. Without this, networkd
@@ -70,8 +70,8 @@ in
     matchConfig.Name = "eth0";
     address = [
       "10.10.10.10/24"
-      # The link-local address NetworkManager generated on Raspberry Pi OS.
-      # It is one of the K3s node IPs, so it has to stay the same.
+      # Fixed link-local address. It is one of the K3s node IPs, so it must
+      # not change.
       "fe80::c196:2a41:e1c0:79d7/64"
     ];
     gateway = [ "10.10.10.1" ];
