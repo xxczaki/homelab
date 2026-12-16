@@ -95,6 +95,9 @@ let
       "streaming-connection-idle-timeout=5m"
       # TLS 1.3 only, same as the API server. No cipher suite list: Go does
       # not let TLS 1.3 suites be configured, and all of them are strong.
+      # CIS control 4.2.12 asks for a tls-cipher-suites list and a scanner
+      # will flag it as missing. That list only restricts TLS 1.2, which is
+      # not allowed here at all, so this is stricter than the control.
       "tls-min-version=VersionTLS13"
       "image-gc-high-threshold=60"
       "image-gc-low-threshold=40"
