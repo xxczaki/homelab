@@ -23,9 +23,6 @@ spec:
           spotifyClientSecret:
             name: secrets
             key: spotifyClientSecret
-          mistralApiKey:
-            name: secrets
-            key: mistralApiKey
         env:
           clientId: "767113441718435850"
           botDebugChannelId: "1378037693094694922"
@@ -59,6 +56,8 @@ spec:
           limits:
             memory: "1024Mi"
             cpu: "2"
+        serviceAccount:
+          mistralWorkloadIdentity: true
   destination:
     server: "https://kubernetes.default.svc"
     namespace: discord-bot
