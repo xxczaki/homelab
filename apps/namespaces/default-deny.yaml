@@ -1,0 +1,34 @@
+# Nothing runs in these namespaces, so no traffic is allowed in or out of them.
+# A pod that lands in one by accident gets no network until it has its own policy.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: default
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: kube-public
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: kube-node-lease
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
