@@ -11,6 +11,10 @@ spec:
   enableDefaultDeny:
     ingress: true
     egress: true
+  # An empty rule matches no peer. Cilium only enforces a direction that has
+  # at least one rule, so this is what turns the ingress deny on.
+  ingress:
+    - {}
   egress:
     - toEndpoints:
         - matchLabels:
