@@ -1,0 +1,66 @@
+# Pi-hole answers DNS for the LAN and the tailnet, and serves its web UI over
+# the tailnet. DHCP is off.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: pi-hole
+  namespace: pi-hole
+spec:
+  endpointSelector: {}
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  ingress:
+    # LAN clients reach the LoadBalancer addresses with their own source
+    # address, which Cilium sees as world.
+    - fromEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    # Tailnet clients come through the two Tailscale DNS proxies.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailscale
+            tailscale.com/parent-resource-ns: pi-hole
+            tailscale.com/parent-resource-type: svc
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailscale
+            tailscale.com/parent-resource: pi-hole-pihole
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+  egress:
+    # Cluster DNS, for the names of blocklist hosts and the NTP pool.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    # The upstream resolvers set as DNS1 and DNS2 in application.yaml.
+    - toCIDR:
+        - 1.1.1.1/32
+        - 2606:4700:4700::1111/128
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    # Blocklist downloads over HTTPS, and time sync with pool.ntp.org.
+    - toEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "123"
+              protocol: UDP
