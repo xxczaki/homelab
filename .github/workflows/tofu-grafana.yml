@@ -60,14 +60,9 @@ jobs:
 
       - run: tofu validate
 
-      # Receiver imports print the token-bearing OnCall URL in plaintext.
       - name: Plan
-        shell: bash
-        run: |
-          tofu plan -out=tfplan 2>&1 | sed -E 's#https://oncall-prod-[^[:space:]"]+#***#g'
+        run: tofu plan -out=tfplan
 
       - name: Apply
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        shell: bash
-        run: |
-          tofu apply tfplan 2>&1 | sed -E 's#https://oncall-prod-[^[:space:]"]+#***#g'
+        run: tofu apply tfplan

@@ -12,7 +12,7 @@ resource "grafana_apps_notifications_receiver_v1beta1" "oncall" {
     oncall_v1 {
       max_alerts = 0
       uid        = "cg7cc29q22eioe"
-      url        = grafana_oncall_integration.alerting.link
+      url        = sensitive(grafana_oncall_integration.alerting.link)
     }
   }
 }
