@@ -87,7 +87,7 @@ The boot partition keeps the last few generations under `nixos/`. If a new one d
 
 ### Secrets
 
-No secrets live in this repository, not even encrypted ones. Every Kubernetes `Secret` is a `OnePasswordItem` that the [1Password Operator](https://github.com/1Password/onepassword-operator) syncs from the `Homelab` vault (or `Wicek`, for wicek's own credentials). The operator polls hourly; to roll out a changed item sooner, restart the operator.
+No secrets live in this repository, not even encrypted ones. Every Kubernetes `Secret` is a `OnePasswordItem` that the [1Password Operator](https://github.com/1Password/onepassword-operator) syncs from the `Homelab` vault (or `Wicek`, for wicek's own credentials). The operator polls every six hours. Restart it to pick up a changed item sooner.
 
 The operator's own service account token is the one bootstrap secret. It is stored in the `Homelab` vault as `onepassword-operator-service-account` and created by hand on a fresh cluster:
 
