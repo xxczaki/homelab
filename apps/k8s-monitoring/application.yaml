@@ -135,15 +135,6 @@ spec:
           alloy-singleton:
             presets:
               - singleton
-            extraConfig: |
-              mimir.rules.kubernetes "rules" {
-                address = "https://prometheus-prod-39-prod-eu-north-0.grafana.net"
-
-                basic_auth {
-                  username = nonsensitive(remote.kubernetes.secret.metrics.data["username"])
-                  password = remote.kubernetes.secret.metrics.data["password"]
-                }
-              }
             alloy:
               resources:
                 requests:
