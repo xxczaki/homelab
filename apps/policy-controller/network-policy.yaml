@@ -1,0 +1,43 @@
+# The policy controller is an admission webhook. The API server calls it for
+# every pod in a namespace labeled policy.sigstore.dev/include=true, and the
+# webhooks fail closed, so a pod there cannot start while this path is broken.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: policy-controller
+  namespace: cosign-system
+spec:
+  endpointSelector: {}
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  # The API server runs on the node. Kubelet probes come from the node too.
+  ingress:
+    - fromEntities:
+        - kube-apiserver
+        - host
+      toPorts:
+        - ports:
+            - port: "8443"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    # Watches ClusterImagePolicies, ConfigMaps, and Secrets, and keeps its
+    # webhook configurations up to date.
+    - toEntities:
+        - kube-apiserver
+    # Image manifests and attestations from the registry, plus the Sigstore
+    # trust root, Fulcio, and Rekor.
+    - toEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
