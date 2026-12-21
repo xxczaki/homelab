@@ -1,0 +1,141 @@
+# Baseline for every pod in the namespace: the operator and the proxy pods it
+# creates. Each one is a tailnet node that dials out to Tailscale, so tailnet
+# traffic reaches it over a connection the pod opened itself.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: default
+  namespace: tailscale
+spec:
+  endpointSelector: {}
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  # An empty rule matches no peer. Cilium only enforces a direction that has
+  # at least one rule, so this is what turns the ingress deny on.
+  ingress:
+    - {}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    # The operator manages the proxies and serves the API server proxy. The
+    # proxies keep their state in Secrets.
+    - toEntities:
+        - kube-apiserver
+    # Control plane, DERP relays, and the Let's Encrypt API over TCP. STUN and
+    # direct WireGuard connections to peers over UDP, where the peer picks the port.
+    - toEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+            - port: "443"
+              protocol: TCP
+            - port: "1"
+              endPort: 65535
+              protocol: UDP
+---
+# Proxies for the Argo CD UI and the webhook Funnel.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: argo-cd-proxies
+  namespace: tailscale
+spec:
+  endpointSelector:
+    matchLabels:
+      tailscale.com/parent-resource-ns: argo-cd
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argo-cd
+            app.kubernetes.io/name: argocd-server
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argo-cd
+            app.kubernetes.io/name: webhook-proxy
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+---
+# Proxy for the Longhorn UI.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: longhorn-proxy
+  namespace: tailscale
+spec:
+  endpointSelector:
+    matchLabels:
+      tailscale.com/parent-resource-ns: longhorn
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: longhorn
+            app: longhorn-ui
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+---
+# Proxies for the Pi-hole UI and for Pi-hole DNS over IPv4 and IPv6.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: pi-hole-proxies
+  namespace: tailscale
+spec:
+  endpointSelector:
+    matchLabels:
+      tailscale.com/parent-resource-ns: pi-hole
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: pi-hole
+            app: pihole
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+            - port: "53"
+              protocol: ANY
+---
+# Proxies for wicek: the webhook Funnel into the cluster, and the way out to
+# Home Assistant and the Pi over the tailnet.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: wicek-proxies
+  namespace: tailscale
+spec:
+  endpointSelector:
+    matchLabels:
+      tailscale.com/parent-resource-ns: wicek
+  ingress:
+    # SSH to both hosts and the Home Assistant API.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: wicek
+            app.kubernetes.io/name: wicek
+      toPorts:
+        - ports:
+            - port: "22"
+              protocol: TCP
+            - port: "8123"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: wicek
+            app.kubernetes.io/name: wicek
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
