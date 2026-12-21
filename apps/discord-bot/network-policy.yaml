@@ -1,0 +1,74 @@
+# The bot keeps a gateway connection to Discord, streams audio to Discord's
+# voice servers, and fetches tracks over HTTPS. It stores state in its Redis.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: discord-bot
+  namespace: discord-bot
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: discord-bot
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  # Kubelet probes come from the node.
+  ingress:
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: redis
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: TCP
+    # Discord assigns the voice server and its UDP port per call.
+    - toEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "1"
+              endPort: 65535
+              protocol: UDP
+---
+# Redis runs without a password, so only the bot may connect. It opens no
+# connections of its own. The empty egress rule matches no peer and is what
+# turns the egress deny on.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: redis
+  namespace: discord-bot
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: redis
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: discord-bot
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: TCP
+  egress:
+    - {}

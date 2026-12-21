@@ -41,6 +41,9 @@ spec:
           architecture: standalone
           auth:
             enabled: false
+          # Covered by network-policy.yaml, which is stricter than the chart's policy.
+          networkPolicy:
+            enabled: false
           master:
             resources:
               requests:
