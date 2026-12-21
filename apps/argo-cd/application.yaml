@@ -13,8 +13,8 @@ spec:
       valuesObject:
         global:
           networkPolicy:
-            # Keep the Argo CD component boundary explicit.
-            create: true
+            # Covered by network-policy.yaml, which is stricter than the chart's policies.
+            create: false
 
         configs:
           params:
