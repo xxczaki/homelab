@@ -28,6 +28,10 @@ spec:
     # proxies keep their state in Secrets.
     - toEntities:
         - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
     # Control plane, DERP relays, and the Let's Encrypt API over TCP. STUN and
     # direct WireGuard connections to peers over UDP, where the peer picks the port.
     - toEntities:

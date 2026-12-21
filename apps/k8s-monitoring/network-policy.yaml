@@ -29,6 +29,10 @@ spec:
               protocol: ANY
     - toEntities:
         - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
     - toEndpoints:
         - {}
     # Grafana Cloud for metrics, logs, traces, and the on-call heartbeat.

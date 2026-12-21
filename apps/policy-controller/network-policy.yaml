@@ -33,6 +33,10 @@ spec:
     # webhook configurations up to date.
     - toEntities:
         - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
     # Image manifests and attestations from the registry, plus the Sigstore
     # trust root, Fulcio, and Rekor.
     - toEntities:
