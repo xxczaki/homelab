@@ -1,24 +1,24 @@
-resource "grafana_notification_policy" "default" {
-  group_by      = ["alertname", "namespace"]
-  contact_point = grafana_contact_point.oncall.name
-
-  group_wait      = "30s"
-  group_interval  = "5m"
-  repeat_interval = "4h"
-
-  # Catch-all copy to Wicek for triage; continue keeps the routes below intact.
-  policy {
-    contact_point = grafana_contact_point.wicek.name
-    continue      = true
+resource "grafana_apps_notifications_routingtree_v1beta1" "default" {
+  metadata {
+    # Grafana Cloud exposes the existing root tree under this name.
+    uid = "user-defined"
   }
-
-  policy {
-    matcher {
-      label = "namespace"
-      match = "="
-      value = "discord-bot"
+  spec {
+    defaults {
+      receiver        = grafana_apps_notifications_receiver_v1beta1.oncall.spec.title
+      group_by        = ["alertname", "namespace"]
+      group_wait      = "30s"
+      group_interval  = "5m"
+      repeat_interval = "4h"
     }
-    contact_point = grafana_contact_point.discord.name
-    continue      = true
+    routes {
+      receiver = grafana_apps_notifications_receiver_v1beta1.wicek.spec.title
+      continue = true
+    }
+    routes {
+      receiver = grafana_apps_notifications_receiver_v1beta1.discord.spec.title
+      matchers = [{ label = "namespace", type = "=", value = "discord-bot" }]
+      continue = true
+    }
   }
 }
