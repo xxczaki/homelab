@@ -16,10 +16,8 @@ spec:
         operator:
           create: true
           authMethod: service-account
-          # The 1Password account allows 1,000 reads a day across all service accounts.
-          # The default 600 s poll costs 144 reads per item a day, which ran it out at 9 items.
-          # At 3600 s it is 24 reads per item a day, so ~40 items fit.
-          pollingInterval: 3600
+          # All service accounts share 1,000 requests per day. Poll each item four times a day.
+          pollingInterval: 21600
           # Bootstrap secret, created by hand (never committed). See readme.md › Secrets.
           serviceAccountToken:
             name: onepassword-service-account-token
