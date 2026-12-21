@@ -18,7 +18,7 @@ resource "grafana_folder" "cluster_alerts" {
 locals {
   alert_rules = {
     PodCrashLoopBackOff = {
-      uid        = "dfp4nd8n4bev4e"
+      uid        = "pod-crash-loop-back-off"
       expr       = "kube_pod_container_status_waiting_reason{reason=\"CrashLoopBackOff\"}"
       lookback   = "10m0s"
       interval   = "1m"
@@ -31,7 +31,7 @@ locals {
       on_error   = "Error"
     }
     PodHighRestartRate = {
-      uid        = "efp4nd8n6tb7kf"
+      uid        = "pod-high-restart-rate"
       expr       = "count by (namespace) (increase(kube_pod_container_status_restarts_total[1h]) > 5)"
       lookback   = "1h0m0s"
       interval   = "1m"
@@ -44,7 +44,7 @@ locals {
       on_error   = "Error"
     }
     PodNotReady = {
-      uid        = "cfp4nd8n9b7k0d"
+      uid        = "pod-not-ready"
       expr       = "kube_pod_status_ready{condition=\"true\"} unless on(namespace, pod) (kube_pod_status_phase{phase=\"Succeeded\"} == 1)"
       lookback   = "15m0s"
       interval   = "1m"
@@ -57,7 +57,7 @@ locals {
       on_error   = "Error"
     }
     PodPending = {
-      uid        = "cfp4nd8nbt3wgf"
+      uid        = "pod-pending"
       expr       = "kube_pod_status_phase{phase=\"Pending\"}"
       lookback   = "10m0s"
       interval   = "1m"
@@ -70,7 +70,7 @@ locals {
       on_error   = "Error"
     }
     NodeNotReady = {
-      uid        = "dfp4nd8lqdfy8c"
+      uid        = "node-not-ready"
       expr       = "kube_node_status_condition{condition=\"Ready\",status=\"true\"}"
       lookback   = "10m0s"
       interval   = "1m"
@@ -83,7 +83,7 @@ locals {
       on_error   = "Error"
     }
     NodeHighCpuUsage = {
-      uid        = "dfp4nd8lvd8n4a"
+      uid        = "node-high-cpu-usage"
       expr       = "(1 - avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m]))) * 100"
       lookback   = "10m0s"
       interval   = "1m"
@@ -96,7 +96,7 @@ locals {
       on_error   = "Error"
     }
     NodeHighMemoryUsage = {
-      uid        = "ffp4nd8lvd8n5d"
+      uid        = "node-high-memory-usage"
       expr       = "(1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100"
       lookback   = "10m0s"
       interval   = "1m"
@@ -109,7 +109,7 @@ locals {
       on_error   = "Error"
     }
     PVCUsageHigh = {
-      uid        = "bfp4nd81ep6o0c"
+      uid        = "pvc-usage-high"
       expr       = "(kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes) * 100"
       lookback   = "10m0s"
       interval   = "2m"
@@ -123,7 +123,7 @@ locals {
     }
     # The watchdog must fire when the metrics pipeline goes silent.
     MetricsPipelineDown = {
-      uid        = "ffqhm0oozr400a"
+      uid        = "metrics-pipeline-down"
       expr       = "count(up)"
       lookback   = "5m0s"
       interval   = "1m"
@@ -141,10 +141,6 @@ locals {
 # Keep the raw value in B for annotations. Only C determines whether to fire.
 resource "grafana_apps_rules_alertrule_v1beta1" "cluster" {
   for_each = local.alert_rules
-
-  options {
-    overwrite = true
-  }
 
   metadata {
     uid        = each.value.uid

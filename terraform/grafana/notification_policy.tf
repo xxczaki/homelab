@@ -1,8 +1,4 @@
 resource "grafana_apps_notifications_routingtree_v1beta1" "default" {
-  options {
-    overwrite = true
-  }
-
   metadata {
     # Grafana Cloud exposes the existing root tree under this name.
     uid = "user-defined"
