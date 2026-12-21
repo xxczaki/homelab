@@ -2,7 +2,7 @@
 
 > A GitOps-managed Kubernetes homelab running on a Raspberry Pi with NixOS, powered by Argo CD
 
-Single-node [K3s](https://k3s.io) cluster managed entirely through [Argo CD](https://argoproj.github.io/cd/) using the [app-of-apps pattern](https://argo-cd.readthedocs.io/en/stable/operator-manual/cluster-bootstrapping/#app-of-apps-pattern). Changes merged to `main` are automatically synced to the cluster using a GitHub webhook.
+Single-node [K3s](https://k3s.io) cluster managed entirely through [Argo CD](https://argoproj.github.io/cd/) using the [app-of-apps pattern](https://argo-cd.readthedocs.io/en/stable/operator-manual/cluster-bootstrapping/#app-of-apps-pattern). Changes merged to `main` are automatically synced to the cluster using a GitHub webhook. Argo CD also polls every 15 minutes to recover missed webhooks.
 
 ## Tech stack
 
