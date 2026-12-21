@@ -23,7 +23,8 @@ spec:
           secret:
             createSecret: false
           cm:
-            timeout.reconciliation: 0s
+            # Webhooks handle normal deploys. Poll periodically to recover missed pushes.
+            timeout.reconciliation: 15m
             # Local admin is off; sign in with Tailscale (tsidp) SSO.
             admin.enabled: "false"
             url: https://argo-cd.tail12a84.ts.net
