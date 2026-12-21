@@ -1,0 +1,22 @@
+# Baseline for every pod in the namespace: nothing in, nothing out. The chart
+# ships a policy for each of its own pods, and those add what each pod needs.
+# This catches any pod the chart's policies do not select.
+#
+# It allows no DNS on purpose. A DNS rule here would apply to the readers as
+# well and widen the name filter their own policies set.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: default
+  namespace: wicek
+spec:
+  endpointSelector: {}
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  # An empty rule matches no peer. Cilium only enforces a direction that has
+  # at least one rule, so these are what turn the deny on.
+  ingress:
+    - {}
+  egress:
+    - {}
