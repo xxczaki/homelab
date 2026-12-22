@@ -1,0 +1,88 @@
+name: Security scan
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  pull_request:
+    paths:
+      - "scripts/security-scan.*"
+      - ".github/workflows/security-scan.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: security-scan-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # Runs third-party tools and charts, so it gets no secrets.
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - id: grype
+        uses: anchore/scan-action/download-grype@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+
+      - name: Scan images and read advisories
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GRYPE: ${{ steps.grype.outputs.cmd }}
+        run: |
+          PATH="$(dirname "$GRYPE"):$PATH"
+          grype db update
+          export GRYPE_DB_AUTO_UPDATE=false
+          python3 scripts/security-scan.py scan
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: findings
+          path: findings.json
+          retention-days: 7
+
+  notify:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [scan]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: findings
+
+      # The findings that were already sent
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: seen
+          key: security-scan-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: security-scan-
+
+      - name: Load secrets from 1Password
+        uses: 1password/load-secrets-action@55bb48c218ea7595f76ba4566718d9d09d9ab9c8 # v5.0.2
+        with:
+          export-env: true
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          DISCORD_WEBHOOK_URL: op://Homelab CI/tofu-grafana/discord_webhook_url
+
+      - run: python3 scripts/security-scan.py notify
+
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: seen
+          key: security-scan-${{ github.run_id }}-${{ github.run_attempt }}
+
+      # GitHub emails about failed runs, so a broken check doesn't go unnoticed.
+      - name: Fail if something could not be checked
+        run: jq -e '.errors == []' findings.json

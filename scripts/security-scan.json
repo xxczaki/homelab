@@ -1,0 +1,15 @@
+[
+	{ "repo": "argoproj/argo-cd", "image": "argoproj/argocd" },
+	{ "repo": "cilium/cilium", "image": "cilium/cilium" },
+	{ "repo": "coredns/coredns", "image": "rancher/mirrored-coredns-coredns" },
+	{ "repo": "k3s-io/k3s", "image": "k3s" },
+	{ "repo": "kata-containers/kata-containers", "image": "kata" },
+	{ "repo": "longhorn/longhorn", "image": "longhornio/longhorn-manager" },
+	{ "repo": "pi-hole/docker-pi-hole", "image": "pihole/pihole" },
+	{ "repo": "pi-hole/FTL", "image": "pihole/pihole", "bundledBy": "pi-hole/docker-pi-hole" },
+	{ "repo": "pi-hole/pi-hole", "image": "pihole/pihole", "bundledBy": "pi-hole/docker-pi-hole" },
+	{ "repo": "pi-hole/web", "image": "pihole/pihole", "bundledBy": "pi-hole/docker-pi-hole" },
+	{ "repo": "redis/redis", "image": "docker/library/redis" },
+	{ "repo": "tailscale/tailscale", "image": "tailscale/tailscale" },
+	{ "repo": "tailscale/tsidp", "image": "tailscale/tsidp" }
+]
