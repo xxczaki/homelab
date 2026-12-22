@@ -57,6 +57,18 @@ spec:
               memory: 128Mi
             limits:
               memory: 1Gi
+          metrics:
+            enabled: true
+            serviceMonitor:
+              enabled: true
+              interval: 120s
+              # Keep the app's own namespace in the namespace label.
+              honorLabels: true
+              # The sync alert only needs this metric.
+              metricRelabelings:
+                - sourceLabels: [__name__]
+                  regex: argocd_app_info
+                  action: keep
 
         dex:
           enabled: false
