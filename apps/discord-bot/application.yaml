@@ -35,7 +35,7 @@ spec:
           spotifyClientId: "cb115f7736cd45c9a7e8ae4555fa0f83"
           enableYoutube: "true"
         persistentVolumeClaim:
-          storageClass: longhorn
+          storageClass: longhorn-encrypted
           size: 20Gi
         redis:
           architecture: standalone

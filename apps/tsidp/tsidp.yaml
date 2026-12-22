@@ -10,7 +10,7 @@ metadata:
   namespace: tsidp
 spec:
   accessModes: ["ReadWriteOnce"]
-  storageClassName: longhorn
+  storageClassName: longhorn-encrypted
   resources:
     requests:
       storage: 256Mi
