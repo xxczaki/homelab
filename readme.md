@@ -31,7 +31,6 @@ Single-node [K3s](https://k3s.io) cluster managed entirely through [Argo CD](htt
 | [onepassword-operator](apps/onepassword-operator) | Helm | v2.4.4 |
 | [pi-hole](apps/pi-hole) | Helm | v2.39.0 |
 | [policy-controller](apps/policy-controller) | Helm | v0.10.8 |
-| [sealed-secrets](apps/sealed-secrets) | Helm | v2.22.0 |
 | [tailscale](apps/tailscale) | Helm | v1.106.6 |
 <!-- AUTO-GENERATED:apps-table:END -->
 
