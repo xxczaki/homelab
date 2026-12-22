@@ -5,6 +5,7 @@ metadata:
   namespace: wicek
   annotations:
     tailscale.com/tailnet-fqdn: raspberrypi.tail12a84.ts.net.
+    tailscale.com/tags: tag:wicek-egress
 spec:
   type: ExternalName
   externalName: placeholder
