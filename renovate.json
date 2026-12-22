@@ -8,7 +8,7 @@
 		"fileMatch": ["apps/.+\\.yaml$"]
 	},
 	"helm-values": {
-		"fileMatch": ["apps/(argo-cd|pi-hole)/application\\.yaml$"]
+		"fileMatch": ["apps/(argo-cd|pi-hole|policy-controller)/application\\.yaml$"]
 	},
 	"nix": {
 		"enabled": true
@@ -16,7 +16,53 @@
 	"lockFileMaintenance": {
 		"enabled": true
 	},
+	"customDatasources": {
+		"kata": {
+			"description": "GitHub's API has the checksum of each release file, so Renovate doesn't need to download them",
+			"defaultRegistryUrlTemplate": "https://api.github.com/repos/{{packageName}}/releases?per_page=20",
+			"transformTemplates": [
+				"{\"sourceUrl\": \"https://github.com/kata-containers/kata-containers\", \"releases\": [$[prerelease = false].($version := tag_name; {\"version\": $version, \"releaseTimestamp\": published_at, \"digest\": $substringAfter(assets[name = \"kata-static-\" & $version & \"-arm64.tar.zst\"].digest, \":\")})]}"
+			]
+		}
+	},
+	"customManagers": [
+		{
+			"description": "Kata Containers version and checksum",
+			"customType": "regex",
+			"fileMatch": ["^nixos/hosts/raspberrypi/kata\\.nix$"],
+			"matchStrings": [
+				"version = \"(?<currentValue>[^\"]+)\";[\\s\\S]*?sha256 = \"(?<currentDigest>[a-f0-9]{64})\""
+			],
+			"depNameTemplate": "kata-containers/kata-containers",
+			"datasourceTemplate": "custom.kata"
+		}
+	],
 	"packageRules": [
+		{
+			"description": "quay.io has no release dates, so Renovate would hold every update back. GitHub has them",
+			"matchDatasources": ["docker"],
+			"matchPackageNames": ["quay.io/argoproj/argocd"],
+			"overrideDatasource": "github-releases",
+			"overridePackageName": "argoproj/argo-cd"
+		},
+		{
+			"description": "Same for ghcr.io",
+			"matchDatasources": ["docker"],
+			"matchPackageNames": ["ghcr.io/tailscale/tsidp"],
+			"overrideDatasource": "github-releases",
+			"overridePackageName": "tailscale/tsidp"
+		},
+		{
+			"description": "Also on ghcr.io, but pinned by checksum, which GitHub releases don't have. It checks image signatures, so merge it by hand instead of waiting",
+			"matchPackageNames": ["ghcr.io/sigstore/policy-controller/policy-controller"],
+			"minimumReleaseAgeBehaviour": "timestamp-optional",
+			"automerge": false
+		},
+		{
+			"description": "Kata only updates when the Pi is rebuilt, so merge it by hand",
+			"matchPackageNames": ["kata-containers/kata-containers"],
+			"automerge": false
+		},
 		{
 			"description": "A new Argo CD minor may need CRD changes from the chart, so merge it by hand once the chart supports it",
 			"matchPackageNames": ["quay.io/argoproj/argocd"],

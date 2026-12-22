@@ -4,7 +4,7 @@
 # linked, and its config files point at /opt/kata, so the tree is linked there.
 { pkgs, ... }:
 let
-  # Bump by hand, together with the sha256 below.
+  # Renovate updates this together with the sha256 below.
   version = "4.5.0";
 
   defaultMemoryMb = 256;

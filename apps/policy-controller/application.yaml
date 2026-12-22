@@ -12,6 +12,10 @@ spec:
     helm:
       valuesObject:
         webhook:
+          # The chart can take months to ship a new version, so the image is set here for Renovate.
+          image:
+            repository: ghcr.io/sigstore/policy-controller/policy-controller
+            version: v0.13.1@sha256:0bcd60beb93f4427c29cf3a669743caf58490e98ded4380c33c09f092734a6ab
           # Images without a matching ClusterImagePolicy (e.g. Redis) are allowed,
           # images with one must pass it.
           configData:
