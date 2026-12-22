@@ -4,7 +4,7 @@ metadata:
   name: wicek-chart
   namespace: wicek
 spec:
-  project: default
+  project: wicek
   source:
     repoURL: https://github.com/xxczaki/wicek.git
     path: deploy/chart
