@@ -11,6 +11,12 @@ resource "grafana_apps_notifications_routingtree_v1beta1" "default" {
       group_interval  = "5m"
       repeat_interval = "4h"
     }
+    # OnCall needs its own route, because the default receiver only gets alerts
+    # that no route matches.
+    routes {
+      receiver = grafana_apps_notifications_receiver_v1beta1.oncall.spec.title
+      continue = true
+    }
     routes {
       receiver = grafana_apps_notifications_receiver_v1beta1.wicek.spec.title
       continue = true
