@@ -42,8 +42,8 @@ let
   };
 
   # --- Audit log ---
-  # Who changed what, plus every access to Secrets. Request and response bodies
-  # are never logged. Rules match top to bottom, the first match wins.
+  # Records who changed what and who accessed Secrets, but never the contents.
+  # The first rule that matches a request applies.
   auditPolicy = yaml.generate "audit-policy.yaml" {
     apiVersion = "audit.k8s.io/v1";
     kind = "Policy";
@@ -58,7 +58,7 @@ let
           }
         ];
       }
-      # Heartbeats, status updates, and other constant background traffic
+      # Background traffic, e.g., heartbeats and status updates
       {
         level = "None";
         resources = [
@@ -97,8 +97,8 @@ let
         level = "None";
         nonResourceURLs = [ "*" ];
       }
-      # exec, attach, and port-forward can arrive as a "get", so they have to be
-      # logged before reads are dropped.
+      # Opening a shell in a pod can count as a "get", so this has to come before
+      # the rule that skips reads.
       {
         level = "Metadata";
         resources = [
@@ -177,7 +177,7 @@ let
       # swaps in a fresh one before that. By default the API server quietly
       # stretches them to a year for clients that never reload the file.
       "service-account-extend-token-expiration=false"
-      # At most 5 files of 100 MB, none older than 30 days.
+      # Keeps up to 5 files of 100 MB for 30 days.
       "audit-policy-file=${auditPolicy}"
       "audit-log-path=/var/log/k3s-audit/audit.log"
       "audit-log-maxsize=100"
