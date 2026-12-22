@@ -18,6 +18,8 @@ spec:
             concurrentAutomaticEngineUpgradePerNodeLimit: 1
 
           csi:
+            # Longhorn's CSI controller would otherwise be able to read every Secret.
+            allowControllerSecretAccess: false
             attacherReplicaCount: 1
             provisionerReplicaCount: 1
             resizerReplicaCount: 1
