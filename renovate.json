@@ -8,7 +8,7 @@
 		"fileMatch": ["apps/.+\\.yaml$"]
 	},
 	"helm-values": {
-		"fileMatch": ["apps/pi-hole/application\\.yaml$"]
+		"fileMatch": ["apps/(argo-cd|pi-hole)/application\\.yaml$"]
 	},
 	"nix": {
 		"enabled": true
@@ -16,5 +16,13 @@
 	"lockFileMaintenance": {
 		"enabled": true
 	},
+	"packageRules": [
+		{
+			"description": "A new Argo CD minor may need CRD changes from the chart, so merge it by hand once the chart supports it",
+			"matchPackageNames": ["quay.io/argoproj/argocd"],
+			"matchUpdateTypes": ["minor"],
+			"automerge": false
+		}
+	],
 	"ignoreTests": true
 }
