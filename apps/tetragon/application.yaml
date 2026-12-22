@@ -42,11 +42,15 @@ spec:
             {"parent_binary_regex":["^/health/ping_[a-z_]+\\.sh$"],"namespace":["discord-bot"]}
             {"binary_regex":["^/opt/bitnami/redis/bin/redis-cli$"],"namespace":["discord-bot"]}
             {"binary_regex":["^/(usr/)?bin/sleep$"]}
-          # Logs go to Grafana Cloud, so keep secrets in arguments out of them.
+          # Keeps secrets in arguments out of Grafana Cloud. The first three are from
+          # Tetragon's docs. The other two cover Argo CD's Redis password and the
+          # OnCall heartbeat URL: https://tetragon.io/docs/concepts/events/
           redactionFilters: |-
-            {"redact":["(?i)(?:password|passwd|secret|token|api[-_]?key)[\"']?(?:\\s+|\\s*[=:]\\s*)[\"']?([^\\s\"']+)"]}
-            {"redact":["(?i)(?:bearer|basic)\\s+([^\\s\"']+)"]}
-            {"redact":["://[^/\\s:@]*:([^/\\s@]+)@"]}
+            {"redact":["--password(?:\\s+|=)(\\S*)"]}
+            {"redact":["(?i)--private[-_]?key(?:\\s+|=)(\\S+)"]}
+            {"redact":["(?i)[a-z][a-z0-9+.-]*://[^\\s:/@]*:([^\\s@/]+)@"]}
+            {"redact":["--requirepass(?:\\s+|=)(\\S*)"]}
+            {"redact":["/integrations/v1/[a-z_]+/([^/\\s]+)"]}
           fieldFilters: |-
             {"fields":"process.pod.pod_labels,parent.pod,process.pod.container.image.id","action":"EXCLUDE"}
         export:
