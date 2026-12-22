@@ -52,7 +52,7 @@ Single-node [K3s](https://k3s.io) cluster managed entirely through [Argo CD](htt
 ├── policy.hujson                # Tailscale ACL policy (GitOps-managed)
 ├── scripts/                     # Utility scripts
 │   └── generate-apps-table.sh
-└── root-application.yaml        # Root Argo CD Application
+└── root-application.yaml        # Root Argo CD Application and its project
 ```
 
 ## Getting started
@@ -65,13 +65,15 @@ Single-node [K3s](https://k3s.io) cluster managed entirely through [Argo CD](htt
 
 ### Bootstrap
 
-1. Install the root application:
+1. Install the root application and its project:
 
    ```sh
    $ kubectl apply -f root-application.yaml
    ```
 
    Argo CD will discover and sync all applications in `apps/` automatically.
+
+   Argo CD does not manage this file, so run the command again after changing it. It also helps when the root application can't sync because of its project.
 
 ### Node
 

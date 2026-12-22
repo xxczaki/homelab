@@ -1,10 +1,28 @@
+# For the root app and Argo CD itself, which can both change anything in the cluster.
+# Only apps in the argo-cd namespace can use this project.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: homelab
+  namespace: argo-cd
+spec:
+  sourceRepos:
+    - https://github.com/xxczaki/homelab
+    - https://argoproj.github.io/argo-helm
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: "*"
+  clusterResourceWhitelist:
+    - group: "*"
+      kind: "*"
+---
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: homelab
   namespace: argo-cd
 spec:
-  project: default
+  project: homelab
   source:
     repoURL: https://github.com/xxczaki/homelab
     targetRevision: HEAD
