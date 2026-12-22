@@ -1,0 +1,18 @@
+# Wicek can only deploy from its own repository into its own namespace.
+# Cluster-wide resources are blocked because none are listed here.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: wicek
+  namespace: argo-cd
+  annotations:
+    # The project has to be there before the app that uses it.
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  sourceRepos:
+    - https://github.com/xxczaki/wicek.git
+  sourceNamespaces:
+    - wicek
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: wicek
