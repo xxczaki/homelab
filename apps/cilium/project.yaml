@@ -1,0 +1,28 @@
+# Cilium can only deploy its own chart into kube-system and the namespace it keeps
+# TLS secrets in.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: cilium
+  namespace: argo-cd
+  annotations:
+    # The project has to be there before the app that uses it.
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  sourceRepos:
+    - https://helm.cilium.io/
+  sourceNamespaces:
+    - kube-system
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: kube-system
+    - server: https://kubernetes.default.svc
+      namespace: cilium-secrets
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+      name: cilium-secrets
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
