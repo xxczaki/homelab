@@ -8,10 +8,15 @@ spec:
   source:
     chart: argo-cd
     repoURL: https://argoproj.github.io/argo-helm
-    targetRevision: 10.20.12
+    targetRevision: 10.20.13
     helm:
       valuesObject:
         global:
+          # Renovate can only update the image if the version is set here.
+          image:
+            repository: quay.io/argoproj/argocd
+            tag: v3.6.7
+
           networkPolicy:
             # Covered by network-policy.yaml, which is stricter than the chart's policies.
             create: false
