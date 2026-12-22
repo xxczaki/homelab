@@ -25,7 +25,7 @@ spec:
           # stay Pending and fail to ping, so OnCall pages. The silence is the alarm.
           containers:
             - name: curl
-              image: curlimages/curl:8.11.1
+              image: curlimages/curl:8.24.0
               command:
                 - sh
                 - -c
