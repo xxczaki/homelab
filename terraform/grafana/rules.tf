@@ -145,7 +145,7 @@ locals {
       pending    = "2m0s"
       comparison = "lt"
       threshold  = 1
-      severity   = "critical"
+      severity   = "warning"
       summary    = "No metrics are reaching Grafana Cloud – cluster observability is down"
       no_data    = "Alerting"
       on_error   = "Alerting"
