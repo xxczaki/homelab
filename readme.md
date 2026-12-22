@@ -41,6 +41,7 @@ Single-node [K3s](https://k3s.io) cluster managed entirely through [Argo CD](htt
 ├── apps/                        # Argo CD application manifests
 │   └── <app>/
 │       ├── application.yaml     # Argo CD Application resource
+│       ├── project.yaml         # What the application is allowed to deploy
 │       ├── onepassword-item.yaml # 1Password-synced Secret (if needed)
 │       └── resources/           # Additional resources (if needed)
 ├── nixos/                       # Node operating system (NixOS flake)

@@ -1,0 +1,19 @@
+# Heartbeat can only deploy from this repository into the monitoring namespace.
+# Cluster-wide resources are blocked because none are listed here.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: heartbeat
+  namespace: argo-cd
+  annotations:
+    # Argo CD does not recheck an app when its project appears, so the project
+    # has to be there first.
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  sourceRepos:
+    - https://github.com/xxczaki/homelab
+  sourceNamespaces:
+    - monitoring
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: monitoring

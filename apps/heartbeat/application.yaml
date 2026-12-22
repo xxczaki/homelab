@@ -4,7 +4,7 @@ metadata:
   name: heartbeat
   namespace: monitoring
 spec:
-  project: default
+  project: heartbeat
   source:
     repoURL: https://github.com/xxczaki/homelab
     path: apps/heartbeat/resources
