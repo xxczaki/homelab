@@ -1,0 +1,72 @@
+# What the Grafana agents (Alloy) can read in the cluster. The chart's own roles
+# would let them read every Secret.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: alloy
+rules:
+  - apiGroups: ["", "discovery.k8s.io"]
+    resources: ["endpoints", "endpointslices", "events", "namespaces", "nodes", "nodes/metrics", "pods", "services"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["monitoring.coreos.com"]
+    resources: ["podmonitors", "probes", "servicemonitors"]
+    verbs: ["get", "list", "watch"]
+  - nonResourceURLs: ["/metrics"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: alloy
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: alloy
+subjects:
+  - kind: ServiceAccount
+    name: grafana-k8s-monitoring-alloy-logs
+    namespace: monitoring
+  - kind: ServiceAccount
+    name: grafana-k8s-monitoring-alloy-metrics
+    namespace: monitoring
+  - kind: ServiceAccount
+    name: grafana-k8s-monitoring-alloy-singleton
+    namespace: monitoring
+---
+# The Grafana Cloud logins
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: alloy
+  namespace: monitoring
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames:
+      - logs-grafana-k8s-monitoring
+      - metrics-grafana-k8s-monitoring
+      - traces-grafana-k8s-monitoring
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: alloy
+  namespace: monitoring
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: alloy
+subjects:
+  - kind: ServiceAccount
+    name: grafana-k8s-monitoring-alloy-logs
+    namespace: monitoring
+  - kind: ServiceAccount
+    name: grafana-k8s-monitoring-alloy-metrics
+    namespace: monitoring
+  - kind: ServiceAccount
+    name: grafana-k8s-monitoring-alloy-singleton
+    namespace: monitoring
