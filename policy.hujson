@@ -4,6 +4,7 @@
 	"tagOwners": {
 		"tag:k8s-operator": [],
 		"tag:k8s":          ["tag:k8s-operator"],
+		"tag:wicek-egress": ["tag:k8s-operator"],
 		"tag:ipv6-only":    [],
 		"tag:server":       ["autogroup:admin"],
 		"tag:tsidp":        ["autogroup:admin"],
@@ -26,8 +27,11 @@
 	],
 
 	"acls": [
-		// Allow all connections.
-		{"action": "accept", "src": ["*"], "dst": ["*:*"]},
+		// Personal devices and servers can reach everything.
+		{"action": "accept", "src": ["autogroup:member", "tag:server"], "dst": ["*:*"]},
+		// The wicek proxies reach the servers over SSH, and the Home Assistant API.
+		// The other proxies (tag:k8s) only answer connections, so they get no rule.
+		{"action": "accept", "src": ["tag:wicek-egress"], "dst": ["tag:server:22,8123"]},
 	],
 
 	"grants": [
@@ -71,12 +75,42 @@
 			"dst":    ["tag:server"],
 			"users":  ["xxczaki"],
 		},
-		// Allow k8s workloads (e.g. wicek) to SSH into servers.
+		// Allow wicek to SSH into servers.
 		{
 			"action": "accept",
-			"src":    ["tag:k8s"],
+			"src":    ["tag:wicek-egress"],
 			"dst":    ["tag:server"],
-			"users":  ["autogroup:nonroot", "root"],
+			"users":  ["xxczaki"],
+		},
+	],
+
+	// Checked by Tailscale on every change. A failing test blocks the update.
+	"tests": [
+		{
+			"src":    "tag:k8s",
+			"deny":   ["tag:server:22", "tag:server:6443", "tag:k8s:443", "tag:k8s-operator:443"],
+		},
+		{
+			"src":    "tag:wicek-egress",
+			"accept": ["tag:server:22", "tag:server:8123"],
+			"deny":   ["tag:server:6443", "tag:k8s:443", "tag:k8s-operator:443"],
+		},
+		{
+			"src":    "tag:server",
+			"accept": ["tag:k8s:53", "tag:k8s:443"],
+		},
+	],
+	"sshTests": [
+		{
+			"src":  "tag:k8s",
+			"dst":  ["tag:server"],
+			"deny": ["root", "xxczaki"],
+		},
+		{
+			"src":    "tag:wicek-egress",
+			"dst":    ["tag:server"],
+			"accept": ["xxczaki"],
+			"deny":   ["root"],
 		},
 	],
 }
