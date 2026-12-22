@@ -40,6 +40,43 @@ spec:
             - port: "10250"
               protocol: TCP
 ---
+# Cluster DNS. Every pod and the node may query it.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: coredns
+  namespace: kube-system
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s-app: kube-dns
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  ingress:
+    - fromEntities:
+        - cluster
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+  egress:
+    # Services and EndpointSlices, to answer for cluster.local.
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+    # Upstream resolvers. The list comes from the node's resolver settings, so
+    # it is not pinned here.
+    - toEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
