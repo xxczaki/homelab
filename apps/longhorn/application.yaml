@@ -4,7 +4,7 @@ metadata:
   name: longhorn
   namespace: longhorn
 spec:
-  project: default
+  project: longhorn
   sources:
     - chart: longhorn
       repoURL: https://charts.longhorn.io/
