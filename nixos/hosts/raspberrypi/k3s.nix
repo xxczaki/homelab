@@ -159,6 +159,8 @@ let
     cluster-init = true;
     protect-kernel-defaults = true;
     secrets-encryption = true;
+    # The default is AES-CBC, which the Kubernetes docs rate as weak.
+    secrets-encryption-provider = "secretbox";
     kube-apiserver-arg = [
       # DenyServiceExternalIPs: nothing here uses Service externalIPs, and
       # they let anyone who can create a Service hijack traffic to any IP.
