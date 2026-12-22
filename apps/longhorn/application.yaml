@@ -43,6 +43,8 @@ spec:
             jobEnabled: false
 
           persistence:
+            # longhorn-encrypted is the default class (storage-class.yaml).
+            defaultClass: false
             defaultClassReplicaCount: 1
 
           ingress:

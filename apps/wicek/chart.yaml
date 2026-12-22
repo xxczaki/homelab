@@ -36,7 +36,7 @@ spec:
           clientId: "1479530749354053833"
           allowedUserIds: "349213466743013376"
         persistence:
-          storageClass: longhorn
+          storageClass: longhorn-encrypted
         chromium:
           enabled: true
         accountBrowser:
