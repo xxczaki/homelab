@@ -85,7 +85,7 @@ spec:
           serviceAccountName: operator-watchdog
           containers:
             - name: kubectl
-              image: alpine/k8s:1.36.5
+              image: alpine/k8s:1.38.0
               command:
                 - sh
                 - -c
