@@ -63,7 +63,8 @@ spec:
             - port: "9100"
               protocol: TCP
 ---
-# wicek sends its telemetry to the OTLP HTTP receiver.
+# wicek sends its telemetry to the OTLP HTTP receiver, and Alloy scrapes the
+# app metrics from Argo CD.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -81,4 +82,13 @@ spec:
       toPorts:
         - ports:
             - port: "4318"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argo-cd
+            app.kubernetes.io/name: argocd-application-controller
+      toPorts:
+        - ports:
+            - port: "8082"
               protocol: TCP

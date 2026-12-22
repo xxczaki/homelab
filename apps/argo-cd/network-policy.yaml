@@ -33,6 +33,16 @@ spec:
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: argocd-application-controller
+  ingress:
+    # Alloy scrapes the app metrics.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: alloy-singleton
+      toPorts:
+        - ports:
+            - port: "8082"
+              protocol: TCP
   egress:
     - toEntities:
         - kube-apiserver

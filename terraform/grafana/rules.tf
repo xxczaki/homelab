@@ -121,6 +121,19 @@ locals {
       no_data    = "Ok"
       on_error   = "Error"
     }
+    ArgoAppNotSynced = {
+      uid        = "argo-app-not-synced"
+      expr       = "max by (namespace, name) (argocd_app_info{sync_status!=\"Synced\"} or argocd_app_info{phase=~\"Failed|Error\"})"
+      lookback   = "10m0s"
+      interval   = "1m"
+      pending    = "30m0s"
+      comparison = "gt"
+      threshold  = 0
+      severity   = "warning"
+      summary    = "Argo CD app {{ $labels.name }} has been out of sync or failing to sync for 30m"
+      no_data    = "Ok"
+      on_error   = "Error"
+    }
     # The watchdog must fire when the metrics pipeline goes silent.
     MetricsPipelineDown = {
       uid        = "metrics-pipeline-down"
