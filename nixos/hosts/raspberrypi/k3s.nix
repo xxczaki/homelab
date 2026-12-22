@@ -73,6 +73,9 @@ let
     cluster-init = true;
     protect-kernel-defaults = true;
     secrets-encryption = true;
+    # XSalsa20-Poly1305 with a 256-bit key. Unlike the default AES-CBC it also
+    # detects tampering.
+    secrets-encryption-provider = "secretbox";
     kube-apiserver-arg = [
       # DenyServiceExternalIPs: nothing here uses Service externalIPs, and
       # they let anyone who can create a Service hijack traffic to any IP.
