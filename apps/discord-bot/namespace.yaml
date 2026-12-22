@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: discord-bot
+  labels:
+    # The policy controller only checks image signatures in namespaces with this label.
+    policy.sigstore.dev/include: "true"
+  annotations:
+    # Deleting the namespace would also delete the bot's data.
+    argocd.argoproj.io/sync-options: Prune=false
