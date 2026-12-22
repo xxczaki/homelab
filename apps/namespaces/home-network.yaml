@@ -1,0 +1,123 @@
+# Stops pods from connecting to devices at home. Apps with internet access could
+# reach them otherwise, because Cilium's "world" includes the home network.
+#
+# Pods can still reach each other and the Kubernetes API, and answer devices at
+# home, e.g., when a phone asks Pi-hole for an address.
+apiVersion: cilium.io/v2
+kind: CiliumCIDRGroup
+metadata:
+  name: home-network
+spec:
+  externalCIDRs:
+    # Private and link-local addresses, and the tailnet (100.64.0.0/10)
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 100.64.0.0/10
+    - 169.254.0.0/16
+    - fc00::/7
+    - fe80::/10
+    # All of Deutsche Telekom's IPv6 addresses. Devices at home get public ones
+    # from this range, and Telekom changes them regularly.
+    - 2003::/19
+---
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: deny-home-network
+spec:
+  endpointSelector:
+    matchExpressions:
+      - key: k8s:io.kubernetes.pod.namespace
+        operator: Exists
+      - key: k8s:io.kubernetes.pod.namespace
+        operator: NotIn
+        values:
+          - tailscale
+          - tsidp
+          - wicek
+  enableDefaultDeny:
+    ingress: false
+    egress: false
+  egressDeny:
+    - toCIDRSet:
+        - cidrGroupRef: home-network
+          # Pod and Service ranges
+          except:
+            - 10.42.0.0/16
+            - 10.43.0.0/16
+---
+# Tailscale needs UDP to connect to devices at home directly instead of through
+# a relay, so only TCP is blocked here.
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: deny-home-network-tailscale
+spec:
+  endpointSelector:
+    matchExpressions:
+      - key: k8s:io.kubernetes.pod.namespace
+        operator: In
+        values:
+          - tailscale
+          - tsidp
+  enableDefaultDeny:
+    ingress: false
+    egress: false
+  egressDeny:
+    - toCIDRSet:
+        - cidrGroupRef: home-network
+          except:
+            - 10.42.0.0/16
+            - 10.43.0.0/16
+      toPorts:
+        - ports:
+            - port: "1"
+              endPort: 65535
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: deny-home-network-wicek
+spec:
+  endpointSelector:
+    matchExpressions:
+      - key: k8s:io.kubernetes.pod.namespace
+        operator: In
+        values:
+          - wicek
+      - key: k8s:app.kubernetes.io/name
+        operator: NotIn
+        values:
+          - wicek
+  enableDefaultDeny:
+    ingress: false
+    egress: false
+  egressDeny:
+    - toCIDRSet:
+        - cidrGroupRef: home-network
+          except:
+            - 10.42.0.0/16
+            - 10.43.0.0/16
+---
+# The main wicek pod uses the UniFi API on the router (10.10.10.1).
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: deny-home-network-wicek-main
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: wicek
+      k8s:app.kubernetes.io/name: wicek
+  enableDefaultDeny:
+    ingress: false
+    egress: false
+  egressDeny:
+    - toCIDRSet:
+        - cidrGroupRef: home-network
+          except:
+            - 10.42.0.0/16
+            - 10.43.0.0/16
+            - 10.10.10.1/32
