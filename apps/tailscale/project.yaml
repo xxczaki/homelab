@@ -1,0 +1,26 @@
+# The Tailscale operator can only deploy its own chart into its own namespace.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: tailscale
+  namespace: argo-cd
+  annotations:
+    # The project has to be there before the app that uses it.
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  sourceRepos:
+    - https://pkgs.tailscale.com/helmcharts
+  sourceNamespaces:
+    - tailscale
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: tailscale
+  clusterResourceWhitelist:
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+    - group: networking.k8s.io
+      kind: IngressClass
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding

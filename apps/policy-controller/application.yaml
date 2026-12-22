@@ -4,7 +4,7 @@ metadata:
   name: policy-controller
   namespace: argo-cd
 spec:
-  project: default
+  project: policy-controller
   source:
     chart: policy-controller
     repoURL: https://sigstore.github.io/helm-charts

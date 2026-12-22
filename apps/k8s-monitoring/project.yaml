@@ -1,0 +1,24 @@
+# The Grafana agents can only deploy their own chart into the monitoring namespace.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: k8s-monitoring
+  namespace: argo-cd
+  annotations:
+    # The project has to be there before the app that uses it.
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  sourceRepos:
+    - https://grafana.github.io/helm-charts
+  sourceNamespaces:
+    - monitoring
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: monitoring
+  clusterResourceWhitelist:
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
