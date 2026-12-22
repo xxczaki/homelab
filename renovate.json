@@ -4,6 +4,12 @@
 	"argocd": {
 		"fileMatch": ["apps/.+\\.yaml$"]
 	},
+	"kubernetes": {
+		"fileMatch": ["apps/.+\\.yaml$"]
+	},
+	"helm-values": {
+		"fileMatch": ["apps/pi-hole/application\\.yaml$"]
+	},
 	"nix": {
 		"enabled": true
 	},
