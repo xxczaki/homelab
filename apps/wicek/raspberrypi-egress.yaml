@@ -5,8 +5,6 @@ metadata:
   namespace: wicek
   annotations:
     tailscale.com/tailnet-fqdn: raspberrypi.tail12a84.ts.net.
-    # The operator only sets tags when it creates a proxy. To change them,
-    # delete this Service and let Argo CD bring it back.
     tailscale.com/tags: tag:wicek-egress
 spec:
   type: ExternalName
