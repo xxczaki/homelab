@@ -1,0 +1,27 @@
+# Volumes in this class are encrypted on the Pi and in their Backblaze backups.
+# The key is in 1Password (longhorn-volume-encryption). If it's lost or changed,
+# the volumes and their backups can't be read.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: longhorn-encrypted
+provisioner: driver.longhorn.io
+allowVolumeExpansion: true
+reclaimPolicy: Delete
+volumeBindingMode: Immediate
+parameters:
+  numberOfReplicas: "1"
+  staleReplicaTimeout: "30"
+  fsType: ext4
+  dataEngine: v1
+  dataLocality: disabled
+  disableRevisionCounter: "true"
+  unmapMarkSnapChainRemoved: ignored
+  backupTargetName: default
+  encrypted: "true"
+  csi.storage.k8s.io/node-stage-secret-name: longhorn-volume-encryption
+  csi.storage.k8s.io/node-stage-secret-namespace: longhorn
+  csi.storage.k8s.io/node-publish-secret-name: longhorn-volume-encryption
+  csi.storage.k8s.io/node-publish-secret-namespace: longhorn
+  csi.storage.k8s.io/node-expand-secret-name: longhorn-volume-encryption
+  csi.storage.k8s.io/node-expand-secret-namespace: longhorn
