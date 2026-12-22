@@ -9,6 +9,8 @@
 locals {
   # Cloud Prometheus (Mimir) data source the rules query against.
   prom_ds_uid = "grafanacloud-prom"
+  # Cloud Logs (Loki) data source, used by the rules in tetragon.tf.
+  loki_ds_uid = "grafanacloud-logs"
 }
 
 resource "grafana_folder" "cluster_alerts" {

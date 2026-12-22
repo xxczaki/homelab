@@ -20,5 +20,10 @@ resource "grafana_apps_notifications_routingtree_v1beta1" "default" {
       matchers = [{ label = "namespace", type = "=", value = "discord-bot" }]
       continue = true
     }
+    routes {
+      receiver = grafana_apps_notifications_receiver_v1beta1.discord.spec.title
+      matchers = [{ label = "category", type = "=", value = "security" }]
+      continue = true
+    }
   }
 }

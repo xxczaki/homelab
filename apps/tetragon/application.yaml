@@ -1,0 +1,71 @@
+# Records which programs start on the node and in its pods, for the alerts in
+# terraform/grafana/tetragon.tf. It only watches and never blocks anything.
+#
+# It can't see inside Kata pods, because those run in their own VMs.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tetragon
+  namespace: argo-cd
+spec:
+  project: tetragon
+  source:
+    chart: tetragon
+    repoURL: https://helm.cilium.io/
+    targetRevision: 1.8.0
+    helm:
+      valuesObject:
+        crds:
+          installMethod: helm
+        # Only needed to install the CRDs, which the chart does here.
+        tetragonOperator:
+          enabled: false
+        tetragon:
+          resources:
+            requests:
+              cpu: 50m
+              memory: 192Mi
+            limits:
+              memory: 384Mi
+          # Nothing collects these metrics, so the port on the node can stay closed.
+          prometheus:
+            enabled: false
+          exportAllowList: |-
+            {"event_set":["PROCESS_EXEC","PROCESS_KPROBE"]}
+          # Drops what runs all the time: health checks, container starts, Longhorn's
+          # disk checks, Redis's health check scripts, and scripts that sleep in a loop.
+          exportDenyList: |-
+            {"health_check":true}
+            {"binary_regex":["^/nix/store/[^/]+/bin/(runc|\\.runc-wrapped)$"]}
+            {"binary_regex":["^/proc/self/(fd/[0-9]+|exe)$"],"parent_binary_regex":["^/nix/store/[^/]+/bin/(runc|\\.runc-wrapped)$"]}
+            {"binary_regex":["^/usr/bin/(nsenter|nc|umount)$","^/usr/local/bin/cryptsetup$","^/data/longhorn$"],"namespace":["longhorn"]}
+            {"parent_binary_regex":["^/health/ping_[a-z_]+\\.sh$"],"namespace":["discord-bot"]}
+            {"binary_regex":["^/opt/bitnami/redis/bin/redis-cli$"],"namespace":["discord-bot"]}
+            {"binary_regex":["^/(usr/)?bin/sleep$"]}
+          # Keeps secrets in arguments out of Grafana Cloud. The first three are from
+          # Tetragon's docs. The other two cover Argo CD's Redis password and the
+          # OnCall heartbeat URL: https://tetragon.io/docs/concepts/events/
+          redactionFilters: |-
+            {"redact":["--password(?:\\s+|=)(\\S*)"]}
+            {"redact":["(?i)--private[-_]?key(?:\\s+|=)(\\S+)"]}
+            {"redact":["(?i)[a-z][a-z0-9+.-]*://[^\\s:/@]*:([^\\s@/]+)@"]}
+            {"redact":["--requirepass(?:\\s+|=)(\\S*)"]}
+            {"redact":["/integrations/v1/[a-z_]+/([^/\\s]+)"]}
+          fieldFilters: |-
+            {"fields":"process.pod.pod_labels,parent.pod,process.pod.container.image.id","action":"EXCLUDE"}
+        export:
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+  destination:
+    server: "https://kubernetes.default.svc"
+    namespace: tetragon
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
