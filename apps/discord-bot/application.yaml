@@ -4,7 +4,7 @@ metadata:
   name: discord-bot
   namespace: discord-bot
 spec:
-  project: default
+  project: discord-bot
   source:
     repoURL: https://github.com/xxczaki/discord-bot.git
     path: deploy/chart
@@ -68,8 +68,3 @@ spec:
     automated:
       prune: true
       selfHeal: false
-    syncOptions:
-      - CreateNamespace=true
-    managedNamespaceMetadata:
-      labels:
-        policy.sigstore.dev/include: "true"
