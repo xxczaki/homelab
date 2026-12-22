@@ -5,7 +5,7 @@
 { pkgs, ... }:
 let
   # Bump by hand, together with the sha256 below.
-  version = "4.2.0";
+  version = "4.5.0";
 
   defaultMemoryMb = 256;
 
@@ -30,7 +30,7 @@ let
 
     src = pkgs.fetchurl {
       url = "https://github.com/kata-containers/kata-containers/releases/download/${version}/kata-static-${version}-arm64.tar.zst";
-      sha256 = "5dd4e9f2d5ea9e6bdfa2f476b3315335b58252366fcda2775a3094fc8fec376b";
+      sha256 = "d973644884a1fcb3bcb754479695b0606c565a71ecfb1c2e8e7470b06df0528f";
     };
 
     nativeBuildInputs = [ pkgs.zstd ];
