@@ -32,6 +32,7 @@ Single-node [K3s](https://k3s.io) cluster managed entirely through [Argo CD](htt
 | [pi-hole](apps/pi-hole) | Helm | v2.39.0 |
 | [policy-controller](apps/policy-controller) | Helm | v0.10.8 |
 | [tailscale](apps/tailscale) | Helm | v1.106.6 |
+| [tetragon](apps/tetragon) | Helm | v1.8.0 |
 <!-- AUTO-GENERATED:apps-table:END -->
 
 ## Project structure
