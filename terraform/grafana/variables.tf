@@ -16,7 +16,7 @@ variable "oncall_access_token" {
 }
 
 variable "discord_webhook_url" {
-  description = "Discord webhook URL for discord-bot alerts"
+  description = "Discord webhook URL for discord-bot and security alerts"
   type        = string
   sensitive   = true
 }
