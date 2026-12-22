@@ -41,6 +41,92 @@ let
     ];
   };
 
+  # --- Audit log ---
+  # Who changed what, plus every access to Secrets. Request and response bodies
+  # are never logged. Rules match top to bottom, the first match wins.
+  auditPolicy = yaml.generate "audit-policy.yaml" {
+    apiVersion = "audit.k8s.io/v1";
+    kind = "Policy";
+    omitStages = [ "RequestReceived" ];
+    rules = [
+      {
+        level = "Metadata";
+        resources = [
+          {
+            group = "";
+            resources = [ "secrets" ];
+          }
+        ];
+      }
+      # Heartbeats, status updates, and other constant background traffic
+      {
+        level = "None";
+        resources = [
+          {
+            group = "";
+            resources = [
+              "events"
+              "endpoints"
+            ];
+          }
+          { group = "events.k8s.io"; }
+          { group = "coordination.k8s.io"; }
+          { group = "discovery.k8s.io"; }
+          { group = "authentication.k8s.io"; }
+          { group = "authorization.k8s.io"; }
+        ];
+      }
+      {
+        level = "None";
+        resources = [
+          {
+            group = "";
+            resources = [ "*/status" ];
+          }
+          {
+            group = "apps";
+            resources = [ "*/status" ];
+          }
+          {
+            group = "longhorn.io";
+            resources = [ "*/status" ];
+          }
+        ];
+      }
+      {
+        level = "None";
+        nonResourceURLs = [ "*" ];
+      }
+      # exec, attach, and port-forward can arrive as a "get", so they have to be
+      # logged before reads are dropped.
+      {
+        level = "Metadata";
+        resources = [
+          {
+            group = "";
+            resources = [
+              "pods/exec"
+              "pods/attach"
+              "pods/portforward"
+              "pods/proxy"
+              "services/proxy"
+              "nodes/proxy"
+            ];
+          }
+        ];
+      }
+      {
+        level = "None";
+        verbs = [
+          "get"
+          "list"
+          "watch"
+        ];
+      }
+      { level = "Metadata"; }
+    ];
+  };
+
   # Single server, so there is no standby to fail over to. With the default
   # 15s lease / 10s renew deadline, one multi-second etcd stall (swap or NVMe
   # contention) makes the controller-manager or cloud-controller-manager miss
@@ -91,6 +177,12 @@ let
       # swaps in a fresh one before that. By default the API server quietly
       # stretches them to a year for clients that never reload the file.
       "service-account-extend-token-expiration=false"
+      # At most 5 files of 100 MB, none older than 30 days.
+      "audit-policy-file=${auditPolicy}"
+      "audit-log-path=/var/log/k3s-audit/audit.log"
+      "audit-log-maxsize=100"
+      "audit-log-maxbackup=4"
+      "audit-log-maxage=30"
     ];
     kube-controller-manager-arg = [ "terminated-pod-gc-threshold=10" ] ++ leaderElection;
     kube-scheduler-arg = leaderElection;
@@ -153,6 +245,8 @@ in
     "overlay"
     "iscsi_tcp"
   ];
+
+  systemd.tmpfiles.settings."10-k3s-audit"."/var/log/k3s-audit".d.mode = "0700";
 
   # Register the Kata runtime (kata.nix) with K3s' containerd.
   systemd.tmpfiles.settings."10-kata-containerd" = {
