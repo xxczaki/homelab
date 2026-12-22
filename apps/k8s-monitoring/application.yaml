@@ -149,6 +149,13 @@ spec:
           node-exporter:
             deploy: true
 
+        # The operator only manages the agents in this namespace, so it doesn't
+        # need permissions in the others.
+        alloy-operator:
+          ownNamespaceOnly: true
+          rbac:
+            createClusterRoles: false
+
         collectors:
           alloy-metrics:
             presets:
