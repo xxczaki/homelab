@@ -4,7 +4,7 @@ metadata:
   name: tailscale-operator
   namespace: tailscale
 spec:
-  project: default
+  project: tailscale
   source:
     chart: tailscale-operator
     repoURL: https://pkgs.tailscale.com/helmcharts

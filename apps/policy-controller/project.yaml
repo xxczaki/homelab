@@ -1,0 +1,29 @@
+# The policy controller can only deploy its own chart into the cosign-system namespace.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: policy-controller
+  namespace: argo-cd
+  annotations:
+    # The project has to be there before the app that uses it.
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  sourceRepos:
+    - https://sigstore.github.io/helm-charts
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: cosign-system
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+      name: cosign-system
+    - group: admissionregistration.k8s.io
+      kind: MutatingWebhookConfiguration
+    - group: admissionregistration.k8s.io
+      kind: ValidatingWebhookConfiguration
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding

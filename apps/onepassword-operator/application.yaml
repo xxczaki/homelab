@@ -4,7 +4,7 @@ metadata:
   name: onepassword-operator
   namespace: argo-cd
 spec:
-  project: default
+  project: onepassword-operator
   source:
     chart: connect
     repoURL: https://1password.github.io/connect-helm-charts
@@ -36,5 +36,3 @@ spec:
     automated:
       prune: true
       selfHeal: true
-    syncOptions:
-      - CreateNamespace=true
