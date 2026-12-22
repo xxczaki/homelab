@@ -1,34 +1,29 @@
-# Nothing runs in these namespaces, so no traffic is allowed in or out of them.
-# A pod that lands in one by accident gets no network until it has its own policy.
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+# Baseline for every namespace: no traffic in or out until a policy in the
+# namespace allows it, cluster DNS included. A new app has to bring its own.
+#
+# kube-system is left out, because K3s runs its own Helm jobs there. The
+# workloads in it have their own policies in kube-system.yaml.
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
 metadata:
   name: default-deny
-  namespace: default
 spec:
-  podSelector: {}
-  policyTypes:
-    - Ingress
-    - Egress
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: default-deny
-  namespace: kube-public
-spec:
-  podSelector: {}
-  policyTypes:
-    - Ingress
-    - Egress
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: default-deny
-  namespace: kube-node-lease
-spec:
-  podSelector: {}
-  policyTypes:
-    - Ingress
-    - Egress
+  # The Exists check keeps the policy off Cilium's own endpoints, such as the
+  # health check one, which have no namespace.
+  endpointSelector:
+    matchExpressions:
+      - key: k8s:io.kubernetes.pod.namespace
+        operator: Exists
+      - key: k8s:io.kubernetes.pod.namespace
+        operator: NotIn
+        values:
+          - kube-system
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  # An empty rule matches no peer. Cilium only enforces a direction that has
+  # at least one rule, so these are what turn the deny on.
+  ingress:
+    - {}
+  egress:
+    - {}
