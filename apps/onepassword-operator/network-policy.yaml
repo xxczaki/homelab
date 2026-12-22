@@ -34,8 +34,8 @@ spec:
             - port: "6443"
               protocol: TCP
 ---
-# Only the operator reaches the internet, and only the hosts 1Password lists for
-# 1password.com accounts: https://support.1password.com/ports-domains/
+# The operator can only reach the domains 1Password lists for 1password.com
+# accounts: https://support.1password.com/ports-domains/
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -46,7 +46,7 @@ spec:
     matchLabels:
       name: onepassword-connect
   egress:
-    # Cilium learns the addresses behind the names below from these DNS replies.
+    # Cilium reads the DNS replies to find the IP addresses of the domains below.
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: kube-system
