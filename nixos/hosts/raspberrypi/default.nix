@@ -56,9 +56,27 @@ in
       "1.1.1.1"
       "9.9.9.9"
     ];
-    # No host firewall: Cilium owns the datapath and the node is only reachable
-    # from the LAN and the tailnet.
-    firewall.enable = false;
+    # Decides who can reach the node itself. Traffic to, from, and between pods
+    # is up to Cilium's network policies, so everything from pods is accepted
+    # here and forwarded traffic isn't filtered.
+    nftables.enable = true;
+    firewall = {
+      enable = true;
+      trustedInterfaces = [
+        "lxc*"
+        "cilium_*"
+      ];
+      # Pods send from lxc* but the route back goes through cilium_host, so this
+      # check would drop their traffic.
+      checkReversePath = false;
+      # Tailscale SSH doesn't need this port, but the regular SSH server does.
+      interfaces.tailscale0.allowedTCPPorts = [ 22 ];
+      # SSH from the home network, in case Tailscale is down.
+      extraInputRules = ''
+        iifname "eth0" ip saddr 10.10.10.0/24 tcp dport 22 accept
+        iifname "eth0" ip6 saddr { fd2b:55e1:1a4c:10::/64, fe80::/10 } tcp dport 22 accept
+      '';
+    };
   };
   # Cilium installs its own routes and policy rules. Without this, networkd
   # removes them whenever it restarts or reconfigures a link.
@@ -115,11 +133,18 @@ in
   services.tailscale = {
     enable = true;
     package = unstable.tailscale;
+    # Lets other devices connect directly instead of through a relay.
+    openFirewall = true;
+    # Tailscale's own firewall rules can stop the Cilium agent from starting:
+    # https://github.com/tailscale/tailscale/issues/22363
+    extraSetFlags = [ "--netfilter-mode=off" ];
   };
 
   # --- Access ---
   services.openssh = {
     enable = true;
+    # networking.firewall above limits who can connect.
+    openFirewall = false;
     settings = {
       PasswordAuthentication = false;
       KbdInteractiveAuthentication = false;

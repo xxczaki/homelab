@@ -106,6 +106,10 @@ spec:
             - dns-forward-max=150
             - min-cache-ttl=3600
 
+        # DHCP is off, so it needs no Service.
+        serviceDhcp:
+          enabled: false
+
         serviceDns:
           mixedService: true
           type: LoadBalancer
