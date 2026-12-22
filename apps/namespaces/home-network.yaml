@@ -1,18 +1,15 @@
-# Keeps pods away from the home network. The app policies allow "world" for
-# internet access, and Cilium counts the home network as world too. A deny
-# always beats an allow, so these policies carve it back out. They only deny,
-# and leave the default for everything else to the other policies.
+# Stops pods from connecting to devices at home. Apps with internet access could
+# reach them otherwise, because Cilium's "world" includes the home network.
 #
-# In-cluster traffic and the node (API server, kubelet) are not affected:
-# Cilium matches those by identity, never by CIDR. Replies to connections that
-# come from the home network, such as Pi-hole DNS queries, still go out.
+# Pods can still reach each other and the Kubernetes API, and answer devices at
+# home, e.g., when a phone asks Pi-hole for an address.
 apiVersion: cilium.io/v2
 kind: CiliumCIDRGroup
 metadata:
   name: home-network
 spec:
   externalCIDRs:
-    # Private, carrier-grade NAT (also the tailnet), and link-local ranges
+    # Private and link-local addresses, and the tailnet (100.64.0.0/10)
     - 10.0.0.0/8
     - 172.16.0.0/12
     - 192.168.0.0/16
@@ -20,10 +17,8 @@ spec:
     - 169.254.0.0/16
     - fc00::/7
     - fe80::/10
-    # Devices at home also have public IPv6 addresses, from a prefix that
-    # Deutsche Telekom rotates. This is Telekom's whole IPv6 allocation, so it
-    # covers every prefix the line can get. Other hosts in it are reached over
-    # IPv4. Update it when the ISP changes.
+    # All of Deutsche Telekom's IPv6 addresses. Devices at home get public ones
+    # from this range, and Telekom changes them regularly.
     - 2003::/19
 ---
 apiVersion: cilium.io/v2
@@ -52,8 +47,8 @@ spec:
             - 10.42.0.0/16
             - 10.43.0.0/16
 ---
-# Tailnet nodes. UDP stays open, so they can connect directly to devices at
-# home instead of going through a relay.
+# Tailscale needs UDP to connect to devices at home directly instead of through
+# a relay, so only TCP is blocked here.
 apiVersion: cilium.io/v2
 kind: CiliumClusterwideNetworkPolicy
 metadata:
@@ -106,7 +101,7 @@ spec:
             - 10.42.0.0/16
             - 10.43.0.0/16
 ---
-# The main wicek pod talks to the UniFi API on the router.
+# The main wicek pod uses the UniFi API on the router (10.10.10.1).
 apiVersion: cilium.io/v2
 kind: CiliumClusterwideNetworkPolicy
 metadata:
