@@ -18,8 +18,9 @@ in
   time.timeZone = "Europe/Berlin";
 
   # --- Boot ---
-  # "kernel" keeps several NixOS generations on the firmware partition, so a
-  # bad generation can be rolled back from the boot menu.
+  # "kernel" keeps several NixOS generations on the firmware partition. To boot
+  # an older one, set os_prefix in config.txt on that partition to
+  # nixos/<generation>-default/. There is no boot menu.
   boot.loader.raspberry-pi.bootloader = "kernel";
   # The Pi kernel ships with the memory cgroup off; kubelet needs it.
   boot.kernelParams = [
