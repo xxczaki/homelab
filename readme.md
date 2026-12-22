@@ -24,7 +24,7 @@ Single-node [K3s](https://k3s.io) cluster managed entirely through [Argo CD](htt
 |---|---|---|
 | [argo-cd](apps/argo-cd) | Helm | v10.20.12 |
 | [cilium](apps/cilium) | Helm | v1.20.6 |
-| [discord-bot](apps/discord-bot) | Git | vdd1d4200408264cf6cc73d5624ff8b769c832dda |
+| [discord-bot](apps/discord-bot) | Git | vc8cb028d32efd1dad1f09688d52f35b69ffa5a32 |
 | [heartbeat](apps/heartbeat) | Git | - |
 | [k8s-monitoring](apps/k8s-monitoring) | Helm | v4.6.4 |
 | [longhorn](apps/longhorn) | Helm | v1.13.1 |
