@@ -55,6 +55,8 @@ Single-node [K3s](https://k3s.io) cluster managed entirely through [Argo CD](htt
 └── root-application.yaml        # Root Argo CD Application and its project
 ```
 
+A new application needs its own `project.yaml`, because the `default` project blocks everything.
+
 ## Getting started
 
 ### Prerequisites
