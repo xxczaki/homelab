@@ -11,6 +11,14 @@ spec:
     targetRevision: 2.39.0
     helm:
       valuesObject:
+        # Set here rather than left to the chart, so Renovate tracks new releases.
+        image:
+          repository: pihole/pihole
+          tag: "2026.12.0"
+
+        # Keep the old pod until the new one is ready, so updates don't stop DNS.
+        maxUnavailable: 0
+
         adlists:
           # Firebog Suspicious
           - https://raw.githubusercontent.com/PolishFiltersTeam/KADhosts/master/KADhosts.txt
