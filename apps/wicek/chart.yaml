@@ -108,6 +108,12 @@ spec:
             hosts:
               - host: api.enablebanking.com
                 methods: [GET, POST]
+                paths:
+                  - /aspsps
+                  - /auth
+                  - /sessions
+                  - /sessions/*
+                  - /accounts/*
                 auth:
                   type: enable-banking
                   applicationIdFile: /run/broker/enable-banking/username
