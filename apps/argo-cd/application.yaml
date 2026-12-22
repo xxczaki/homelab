@@ -12,7 +12,7 @@ spec:
     helm:
       valuesObject:
         global:
-          # Renovate can only update the image if the version is set here.
+          # The chart ships new versions late, so the image is set here for Renovate.
           image:
             repository: quay.io/argoproj/argocd
             tag: v3.6.7
