@@ -1,15 +1,15 @@
-# Baseline for every namespace: no traffic in or out until a policy in the
-# namespace allows it, cluster DNS included. A new app has to bring its own.
+# Blocks all traffic, including DNS, in every namespace. Each app needs its own
+# policy that allows what it uses.
 #
-# kube-system is left out, because K3s runs its own Helm jobs there. The
-# workloads in it have their own policies in kube-system.yaml.
+# K3s runs Helm jobs in kube-system, so that namespace is excluded. The apps in
+# it are covered by kube-system.yaml.
 apiVersion: cilium.io/v2
 kind: CiliumClusterwideNetworkPolicy
 metadata:
   name: default-deny
 spec:
-  # The Exists check keeps the policy off Cilium's own endpoints, such as the
-  # health check one, which have no namespace.
+  # Exists skips Cilium's own endpoints, e.g., its health check, because they
+  # have no namespace.
   endpointSelector:
     matchExpressions:
       - key: k8s:io.kubernetes.pod.namespace
@@ -21,8 +21,8 @@ spec:
   enableDefaultDeny:
     ingress: true
     egress: true
-  # An empty rule matches no peer. Cilium only enforces a direction that has
-  # at least one rule, so these are what turn the deny on.
+  # Cilium only blocks a direction that has at least one rule, so these empty
+  # rules have to stay.
   ingress:
     - {}
   egress:
