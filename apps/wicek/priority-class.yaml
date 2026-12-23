@@ -1,0 +1,11 @@
+# For pods that should be evicted first when the node runs low on memory.
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: evict-first
+  annotations:
+    # Pods that name the class can't be created before it exists.
+    argocd.argoproj.io/sync-wave: "-1"
+value: -100
+preemptionPolicy: Never
+description: First to be evicted when the node runs low on memory.

@@ -203,6 +203,18 @@ let
       # in one pod cannot use up the node's PIDs. The busiest pod (the Longhorn
       # instance manager) peaks at about 400.
       "pod-max-pids=4096"
+      # Keeps 3 GiB for k3s, the host, and zram, so all pods together get at
+      # most about 4.9 GiB. Past that the kernel kills a container instead of
+      # starving k3s.
+      "kube-reserved=memory=3Gi"
+      # Evict a pod before the cap is reached: first the ones using more than
+      # they requested, lowest priority first (the Wicek account browser).
+      # The kubelet's "available" runs about 1.3 GiB above MemAvailable here,
+      # so 1600Mi means roughly 300 MiB are really left. This is a soft
+      # threshold because a hard one would also shrink what pods can request.
+      "eviction-soft=memory.available<1600Mi"
+      "eviction-soft-grace-period=memory.available=30s"
+      "eviction-max-pod-grace-period=15"
       # Containers that set no seccomp profile get the runtime's default one
       # instead of running unconfined. Privileged containers and ones that
       # ask for Unconfined (the Cilium agent) are not affected.
@@ -240,7 +252,13 @@ in
     # of swap. With swappiness=100 the kernel swaps part of the k3s heap, and
     # GC plus etcd applies then wait on swap-ins when pods fill zram.
     serviceConfig.MemorySwapMax = 0;
+    # Never reclaim this much from k3s. Its heap can't be swapped, but without
+    # this the kernel drops its binary and etcd pages under pressure, and k3s
+    # stalls reading them back.
+    serviceConfig.MemoryMin = "2560M";
   };
+  # MemoryMin only works if the parent cgroup has it too.
+  systemd.slices.system.sliceConfig.MemoryMin = "2560M";
 
   boot.kernelModules = [
     "br_netfilter"
