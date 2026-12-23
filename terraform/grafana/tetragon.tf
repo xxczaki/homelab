@@ -14,6 +14,11 @@ locals {
       process_flags="process_exec.process.flags"
   EOT
 
+  # Nix paths are long, so the summaries only show the program's name. Other paths
+  # stay whole, because a program in /tmp should stand out.
+  tetragon_parent = "{{ with $labels.parent }}`{{ reReplaceAll \"^/nix/store/.*/\" \"\" . }}`{{ else }}an unknown program{{ end }}"
+  tetragon_pod    = "{{ with $labels.pod_name }}`{{ $labels.pod_namespace }}/{{ . }}`{{ else }}the node itself{{ end }}"
+
   tetragon_alerts = {
     # Skips the container's own start scripts and cron jobs, the shell Xvfb uses to
     # set up Wicek's browser, and the Wicek agent, which runs shells all the time.
@@ -30,7 +35,7 @@ locals {
           | from_image != "true" or parent !~ ".*/(containerd-shim-runc-v2|crond?|Xvfb|sh|ash|bash|dash|[^/]+\\.sh)"
         [5m]))
       EOT
-      summary  = "{{ $labels.binary }} was started by {{ $labels.parent }} in {{ $labels.pod_namespace }}/{{ $labels.pod_name }}"
+      summary  = "`{{ $labels.binary }}` was started by ${local.tetragon_parent} in ${local.tetragon_pod}"
     }
     ProgramFromTemporaryFolder = {
       uid      = "tetragon-program-from-temporary-folder"
@@ -41,7 +46,7 @@ locals {
           | binary =~ "(/var)?/tmp/.*|/dev/shm/.*"
         [5m]))
       EOT
-      summary  = "{{ $labels.binary }} was started by {{ $labels.parent }} in {{ with $labels.pod_name }}{{ $labels.pod_namespace }}/{{ . }}{{ else }}the node itself{{ end }}"
+      summary  = "`{{ $labels.binary }}` was started by ${local.tetragon_parent} in ${local.tetragon_pod}"
     }
     # A program started from an open file instead of a path. Malware does this to run
     # from memory without touching the disk. systemd and runc do it all the time.
@@ -56,7 +61,7 @@ locals {
           | parent !~ "/nix/store/[^/]+/(lib/systemd/systemd|bin/runc|bin/\\.runc-wrapped)"
         [5m]))
       EOT
-      summary  = "{{ $labels.parent }} ran a program from memory in {{ with $labels.pod_name }}{{ $labels.pod_namespace }}/{{ . }}{{ else }}the node itself{{ end }}"
+      summary  = "${local.tetragon_parent} ran a program from memory in ${local.tetragon_pod}"
     }
     # QEMU runs the Kata VMs and has no reason to start anything, so this can
     # mean that something got out of a VM.
@@ -69,7 +74,7 @@ locals {
           | parent =~ ".*/qemu-system-[^/]+"
         [5m]))
       EOT
-      summary  = "{{ $labels.binary }} was started by {{ $labels.parent }}, which runs the Kata VMs"
+      summary  = "`{{ $labels.binary }}` was started by ${local.tetragon_parent}, which runs the Kata VMs"
     }
     KernelModuleLoaded = {
       uid      = "tetragon-kernel-module-loaded"
@@ -83,7 +88,7 @@ locals {
           | function = "do_init_module"
         [5m]))
       EOT
-      summary  = "{{ $labels.binary }} loaded the kernel module {{ $labels.module }}"
+      summary  = "`{{ $labels.binary }}` loaded the kernel module `{{ $labels.module }}`"
     }
     # Someone with root would probably stop Tetragon first.
     TetragonSilent = {
