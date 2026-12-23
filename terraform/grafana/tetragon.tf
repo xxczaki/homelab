@@ -7,23 +7,27 @@ locals {
     {namespace="tetragon", container="export-stdout"} |= "process_exec" | json
       pod_namespace="process_exec.process.pod.namespace",
       pod_name="process_exec.process.pod.name",
+      pod_container="process_exec.process.pod.container.name",
       binary="process_exec.process.binary",
       parent="process_exec.parent.binary",
-      from_image="process_exec.process.in_init_tree"
+      from_image="process_exec.process.in_init_tree",
+      process_flags="process_exec.process.flags"
   EOT
 
   tetragon_alerts = {
-    # Skips the container's own start scripts and cron jobs, and Wicek, which runs
-    # shells all the time. A shell started by the app or through kubectl exec counts.
+    # Skips the container's own start scripts and cron jobs, the shell Xvfb uses to
+    # set up Wicek's browser, and the Wicek agent, which runs shells all the time.
+    # A shell started by the app or through kubectl exec counts. The procFS flag marks
+    # programs that were already running when Tetragon started.
     ShellInPod = {
       uid      = "tetragon-shell-in-pod"
       severity = "warning"
       expr     = <<-EOT
         sum by (pod_namespace, pod_name, binary, parent) (count_over_time(
           ${local.tetragon_programs}
-          | pod_namespace != "" and pod_namespace != "wicek"
+          | pod_namespace != "" and pod_container != "wicek" and process_flags !~ ".*procFS.*"
           | binary =~ ".*/(sh|ash|bash|dash|zsh|fish|ksh)"
-          | from_image != "true" or parent !~ ".*/(containerd-shim-runc-v2|crond?|sh|ash|bash|dash|[^/]+\\.sh)"
+          | from_image != "true" or parent !~ ".*/(containerd-shim-runc-v2|crond?|Xvfb|sh|ash|bash|dash|[^/]+\\.sh)"
         [5m]))
       EOT
       summary  = "{{ $labels.binary }} was started by {{ $labels.parent }} in {{ $labels.pod_namespace }}/{{ $labels.pod_name }}"
@@ -39,6 +43,21 @@ locals {
       EOT
       summary  = "{{ $labels.binary }} was started by {{ $labels.parent }} in {{ with $labels.pod_name }}{{ $labels.pod_namespace }}/{{ . }}{{ else }}the node itself{{ end }}"
     }
+    # A program started from an open file instead of a path. Malware does this to run
+    # from memory without touching the disk. systemd and runc do it all the time.
+    ProgramFromMemory = {
+      uid      = "tetragon-program-from-memory"
+      severity = "warning"
+      expr     = <<-EOT
+        sum by (pod_namespace, pod_name, binary, parent) (count_over_time(
+          ${local.tetragon_programs}
+          | binary =~ "/proc/(self|[0-9]+)/fd/.*|/dev/fd/.*|/?memfd:.*"
+          | parent != "" and parent != "<kernel>"
+          | parent !~ "/nix/store/[^/]+/(lib/systemd/systemd|bin/runc|bin/\\.runc-wrapped)"
+        [5m]))
+      EOT
+      summary  = "{{ $labels.parent }} ran a program from memory in {{ with $labels.pod_name }}{{ $labels.pod_namespace }}/{{ . }}{{ else }}the node itself{{ end }}"
+    }
     # QEMU runs the Kata VMs and has no reason to start anything, so this can
     # mean that something got out of a VM.
     ProgramStartedByQemu = {
@@ -51,6 +70,27 @@ locals {
         [5m]))
       EOT
       summary  = "{{ $labels.binary }} was started by {{ $labels.parent }}, which runs the Kata VMs"
+    }
+    KernelModuleLoaded = {
+      uid      = "tetragon-kernel-module-loaded"
+      severity = "warning"
+      expr     = <<-EOT
+        sum by (module, binary) (count_over_time(
+          {namespace="tetragon", container="export-stdout"} |= "do_init_module" | json
+            function="process_kprobe.function_name",
+            module="process_kprobe.args[0].module_arg.name",
+            binary="process_kprobe.process.binary"
+          | function = "do_init_module"
+        [5m]))
+      EOT
+      summary  = "{{ $labels.binary }} loaded the kernel module {{ $labels.module }}"
+    }
+    # Someone with root would probably stop Tetragon first.
+    TetragonSilent = {
+      uid      = "tetragon-silent"
+      severity = "warning"
+      expr     = "absent_over_time({namespace=\"tetragon\", container=\"export-stdout\"}[15m])"
+      summary  = "Grafana has received nothing from Tetragon for 15 minutes"
     }
     TetragonPolicyNotLoaded = {
       uid      = "tetragon-policy-not-loaded"
