@@ -21,6 +21,8 @@ resource "grafana_apps_notifications_receiver_v1beta1" "discord" {
     title = "Discord"
 
     discord_v1 {
+      # Links to the alert list. Without a title, Grafana prints every label here.
+      title                = "Open in Grafana"
       use_discord_username = false
       uid                  = "discord-webhook"
       url                  = var.discord_webhook_url
