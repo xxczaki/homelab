@@ -41,6 +41,7 @@ spec:
           enabled: true
         accountBrowser:
           enabled: true
+          priorityClassName: evict-first
           logins:
             type: logins
             vault: Wicek Logins
