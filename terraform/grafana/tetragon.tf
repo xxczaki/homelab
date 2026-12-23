@@ -11,7 +11,8 @@ locals {
       binary="process_exec.process.binary",
       parent="process_exec.parent.binary",
       from_image="process_exec.process.in_init_tree",
-      process_flags="process_exec.process.flags"
+      process_flags="process_exec.process.flags",
+      arguments="process_exec.process.arguments"
   EOT
 
   # Nix paths are long, so the summaries only show the program's name. Other paths
@@ -24,7 +25,9 @@ locals {
     # set up Wicek's browser, and the Wicek agent, which runs shells all the time.
     # A shell started by the app or through kubectl exec counts. The procFS flag marks
     # programs that were already running when Tetragon started. Pi-hole's cron is part
-    # of busybox, and its jobs also start shells through env and the pihole script.
+    # of busybox, and its jobs also start shells through env, logrotate, and the pihole script.
+    # Longhorn cleans up its CSI socket through a shell whenever that container stops.
+    # It looks the same as kubectl exec, so only that exact command is skipped.
     ShellInPod = {
       uid      = "tetragon-shell-in-pod"
       severity = "warning"
@@ -34,7 +37,8 @@ locals {
           | pod_namespace != "" and pod_container != "wicek" and process_flags !~ ".*procFS.*"
           | binary =~ ".*/(sh|ash|bash|dash|zsh|fish|ksh)"
           | from_image != "true" or parent !~ ".*/(containerd-shim-runc-v2|crond?|Xvfb|sh|ash|bash|dash|[^/]+\\.sh)"
-          | from_image != "true" or pod_namespace != "pi-hole" or parent !~ "/bin/busybox|/usr/bin/env|/usr/local/bin/pihole"
+          | from_image != "true" or pod_namespace != "pi-hole" or parent !~ "/bin/busybox|/usr/bin/env|/usr/local/bin/pihole|/usr/sbin/logrotate"
+          | pod_namespace != "longhorn" or pod_container != "longhorn-csi-plugin" or arguments != `-c "rm -f /csi//*"`
         [5m]))
       EOT
       summary  = "`{{ $labels.binary }}` was started by ${local.tetragon_parent} in ${local.tetragon_pod}"
