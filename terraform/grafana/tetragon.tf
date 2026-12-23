@@ -52,6 +52,7 @@ locals {
     }
     # A program started from an open file instead of a path. Malware does this to run
     # from memory without touching the disk. systemd and runc do it all the time.
+    # After a NixOS switch, the user's systemd runs from /run/current-system.
     ProgramFromMemory = {
       uid      = "tetragon-program-from-memory"
       severity = "warning"
@@ -60,7 +61,7 @@ locals {
           ${local.tetragon_programs}
           | binary =~ "/proc/(self|[0-9]+)/fd/.*|/dev/fd/.*|/?memfd:.*"
           | parent != "" and parent != "<kernel>"
-          | parent !~ "/nix/store/[^/]+/(lib/systemd/systemd|bin/runc|bin/\\.runc-wrapped)"
+          | parent !~ "(/nix/store/[^/]+|/run/current-system/systemd)/lib/systemd/systemd|/nix/store/[^/]+/bin/(runc|\\.runc-wrapped)"
         [5m]))
       EOT
       summary  = "${local.tetragon_parent} ran a program from memory in ${local.tetragon_pod}"
