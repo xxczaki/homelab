@@ -254,11 +254,13 @@ in
     serviceConfig.MemorySwapMax = 0;
     # Never reclaim this much from k3s. Its heap can't be swapped, but without
     # this the kernel drops its binary and etcd pages under pressure, and k3s
-    # stalls reading them back.
-    serviceConfig.MemoryMin = "2560M";
+    # stalls reading them back. Keep this close to what k3s needs (about
+    # 1.7 GiB of heap plus 200 MiB of files): with 2560M it held on to 700 MiB
+    # of page cache, and every pod had to reread its files from disk.
+    serviceConfig.MemoryMin = "1900M";
   };
   # MemoryMin only works if the parent cgroup has it too.
-  systemd.slices.system.sliceConfig.MemoryMin = "2560M";
+  systemd.slices.system.sliceConfig.MemoryMin = "1900M";
 
   boot.kernelModules = [
     "br_netfilter"
