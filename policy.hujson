@@ -8,6 +8,7 @@
 		"tag:ipv6-only":    [],
 		"tag:server":       ["autogroup:admin"],
 		"tag:tsidp":        ["autogroup:admin"],
+		"tag:agents":       ["autogroup:admin"],
 	},
 
 	"nodeAttrs": [
@@ -32,6 +33,9 @@
 		// The wicek proxies reach the servers over SSH, and the Home Assistant API.
 		// The other proxies (tag:k8s) only answer connections, so they get no rule.
 		{"action": "accept", "src": ["tag:wicek-egress"], "dst": ["tag:server:22,8123"]},
+		// The machine my coding agents run on: kubectl, DNS, and the Home Assistant
+		// API. No web UIs, because Longhorn's has no login.
+		{"action": "accept", "src": ["tag:agents"], "dst": ["tag:k8s-operator:443", "tag:k8s:53", "tag:server:8123"]},
 	],
 
 	"grants": [
@@ -55,6 +59,17 @@
 			"app": {
 				"tailscale.com/cap/kubernetes": [
 					{"impersonate": {"groups": ["tailnet-admins"]}},
+				],
+			},
+		},
+		// Agents can look but not change anything, and can't read Secrets. Bound
+		// by apps/tailscale/agents-rbac.yaml.
+		{
+			"src": ["tag:agents"],
+			"dst": ["tag:k8s-operator"],
+			"app": {
+				"tailscale.com/cap/kubernetes": [
+					{"impersonate": {"groups": ["tailnet-agents"]}},
 				],
 			},
 		},
@@ -99,6 +114,11 @@
 			"src":    "tag:server",
 			"accept": ["tag:k8s:53", "tag:k8s:443"],
 		},
+		{
+			"src":    "tag:agents",
+			"accept": ["tag:k8s-operator:443", "tag:k8s:53", "tag:server:8123"],
+			"deny":   ["tag:server:22", "tag:server:6443", "tag:k8s:443", "xxczaki@github:22"],
+		},
 	],
 	"sshTests": [
 		{
@@ -111,6 +131,11 @@
 			"dst":    ["tag:server"],
 			"accept": ["xxczaki"],
 			"deny":   ["root"],
+		},
+		{
+			"src":  "tag:agents",
+			"dst":  ["tag:server"],
+			"deny": ["root", "xxczaki"],
 		},
 	],
 }
