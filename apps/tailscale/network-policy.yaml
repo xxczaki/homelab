@@ -112,7 +112,7 @@ spec:
               protocol: ANY
 ---
 # Proxies for wicek: the webhook Funnel into the cluster, and the way out to
-# Home Assistant and the Pi over the tailnet.
+# Home Assistant over the tailnet.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -123,7 +123,7 @@ spec:
     matchLabels:
       tailscale.com/parent-resource-ns: wicek
   ingress:
-    # SSH to both hosts and the Home Assistant API.
+    # Home Assistant's SSH and API.
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: wicek

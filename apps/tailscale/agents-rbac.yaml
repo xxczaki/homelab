@@ -107,8 +107,8 @@ subjects:
     name: tailnet-agents
 ---
 # RBAC can't tell pods in a namespace apart, so this limits Wicek to its readers.
-# Its main pod can SSH to the server, the account browser is signed in to
-# websites, and the brokers hold the bank key.
+# Its main pod can act on untrusted content and has root on Home Assistant, the
+# account browser is signed in to websites, and the brokers hold credentials.
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:

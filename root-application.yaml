@@ -37,12 +37,6 @@ spec:
     - group: ""
       kind: Service
       namespace: wicek
-      name: raspberrypi
-      jsonPointers:
-        - /spec/externalName
-    - group: ""
-      kind: Service
-      namespace: wicek
       name: homeassistant
       jsonPointers:
         - /spec/externalName
