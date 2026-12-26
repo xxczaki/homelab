@@ -92,7 +92,18 @@ The boot partition keeps the last few generations under `nixos/`. If a new one d
 
 ### Secrets
 
-No secrets live in this repository, not even encrypted ones. Every Kubernetes `Secret` is a `OnePasswordItem` that the [1Password Operator](https://github.com/1Password/onepassword-operator) syncs from the `Homelab` vault (or `Wicek`, for wicek's own credentials). The operator polls every six hours. Restart it to pick up a changed item sooner.
+No secrets live in this repository, not even encrypted ones. Every Kubernetes `Secret` is a `OnePasswordItem` that the [1Password Operator](https://github.com/1Password/onepassword-operator) syncs from the `Homelab` vault (or `Wicek`, for wicek's own credentials). The operator polls every six hours.
+
+To apply a changed item right away, make the operator recheck only that item, then restart the app that uses it. For example, for the Discord bot:
+
+```sh
+$ kubectl -n discord-bot annotate onepassworditem/secrets refresh="$(date +%s)" --overwrite
+$ kubectl -n discord-bot get secret secrets \
+    -o jsonpath='{.metadata.annotations.operator\.1password\.io/item-version}' # Wait until this goes up
+$ kubectl -n discord-bot rollout restart deployment/discord-bot
+```
+
+Don't restart the operator for this. It rechecks every item, which uses up more of the 1,000 requests a day that all service accounts share, and it doesn't restart the apps.
 
 The operator's own service account token is the one bootstrap secret. It is stored in the `Homelab` vault as `onepassword-operator-service-account` and created by hand on a fresh cluster:
 
