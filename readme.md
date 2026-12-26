@@ -24,7 +24,7 @@ Single-node [K3s](https://k3s.io) cluster managed entirely through [Argo CD](htt
 |---|---|---|
 | [argo-cd](apps/argo-cd) | Helm | v10.20.14 |
 | [cilium](apps/cilium) | Helm | v1.20.6 |
-| [discord-bot](apps/discord-bot) | Git | v235197c481d4dc3d8b094274b30d957205cfd016 |
+| [discord-bot](apps/discord-bot) | Git | vd8fed66d9de00e35cb0a59099ab63688cbc91faf |
 | [heartbeat](apps/heartbeat) | Git | - |
 | [k8s-monitoring](apps/k8s-monitoring) | Helm | v4.6.4 |
 | [longhorn](apps/longhorn) | Helm | v1.13.1 |
@@ -92,7 +92,18 @@ The boot partition keeps the last few generations under `nixos/`. If a new one d
 
 ### Secrets
 
-No secrets live in this repository, not even encrypted ones. Every Kubernetes `Secret` is a `OnePasswordItem` that the [1Password Operator](https://github.com/1Password/onepassword-operator) syncs from the `Homelab` vault (or `Wicek`, for wicek's own credentials). The operator polls every six hours. Restart it to pick up a changed item sooner.
+No secrets live in this repository, not even encrypted ones. Every Kubernetes `Secret` is a `OnePasswordItem` that the [1Password Operator](https://github.com/1Password/onepassword-operator) syncs from the `Homelab` vault (or `Wicek`, for wicek's own credentials). The operator polls every six hours.
+
+To apply a changed item right away, make the operator recheck only that item, then restart the app that uses it. For example, for the Discord bot:
+
+```sh
+$ kubectl -n discord-bot annotate onepassworditem/secrets refresh="$(date +%s)" --overwrite
+$ kubectl -n discord-bot get secret secrets \
+    -o jsonpath='{.metadata.annotations.operator\.1password\.io/item-version}' # Wait until this goes up
+$ kubectl -n discord-bot rollout restart deployment/discord-bot
+```
+
+Don't restart the operator for this. It rechecks every item, which uses up more of the 1,000 requests a day that all service accounts share, and it doesn't restart the apps.
 
 The operator's own service account token is the one bootstrap secret. It is stored in the `Homelab` vault as `onepassword-operator-service-account` and created by hand on a fresh cluster:
 
@@ -102,7 +113,15 @@ $ kubectl -n onepassword create secret generic onepassword-service-account-token
     --from-literal=token="$(op read 'op://Homelab/onepassword-operator-service-account/credential')"
 ```
 
-OpenTofu inputs (Grafana tokens, the B2 state key and the state encryption passphrase) live in the `Homelab CI` vault, item `tofu-grafana`. GitHub Actions reads them with a read-only service account whose token is the repository secret `OP_SERVICE_ACCOUNT_TOKEN`. To run OpenTofu locally:
+OpenTofu inputs (Grafana tokens, the B2 state key and the state encryption passphrase) live in the `Homelab CI` vault, item `tofu-grafana`. GitHub Actions reads them with a read-only service account whose token is the `OP_SERVICE_ACCOUNT_TOKEN` secret of the `tofu` environment.
+
+A plan can leak those secrets to whoever wrote the branch, so the environment only accepts `main`, `feat/*`, `fix/*`, and `t3/*`. Rulesets let nobody but me push to those, apart from the deploy app and Renovate on `main`. A PR from any other branch only gets `tofu validate`. After reading such a PR, either merge it or push the same commit under a trusted name to see its plan first:
+
+```sh
+$ git fetch origin && git push origin origin/some-branch:refs/heads/t3/some-branch
+```
+
+To run OpenTofu locally:
 
 ```sh
 $ cd terraform/grafana
