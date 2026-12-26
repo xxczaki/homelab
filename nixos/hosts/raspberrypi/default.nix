@@ -22,10 +22,13 @@ in
   # an older one, set os_prefix in config.txt on that partition to
   # nixos/<generation>-default/. There is no boot menu.
   boot.loader.raspberry-pi.bootloader = "kernel";
-  # The Pi kernel ships with the memory cgroup off; kubelet needs it.
   boot.kernelParams = [
+    # The Pi kernel ships with the memory cgroup off; kubelet needs it.
     "cgroup_enable=memory"
     "cgroup_memory=1"
+    # Also off by default: how long programs wait for memory, disk, or CPU.
+    # Grafana shows it as node_pressure_*.
+    "psi=1"
   ];
   # Headless node: no audio, camera, or display overlays.
   hardware.raspberry-pi.config.all = {
