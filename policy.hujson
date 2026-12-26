@@ -11,6 +11,19 @@
 		"tag:agents":       ["autogroup:admin"],
 	},
 
+	// For rules that must not cover every device with the same tag. A device keeps
+	// its addresses until it is removed from the tailnet. Pi-hole gets new ones if
+	// its Ingress is recreated.
+	"hosts": {
+		"homeassistant":    "100.109.46.93",
+		"homeassistant-v6": "fd7a:115c:a1e0::8401:2e5d",
+		"pi-hole":          "100.105.119.122",
+		"pi-hole-v6":       "fd7a:115c:a1e0::fc01:777c",
+		// Only used in the tests below.
+		"raspberrypi": "100.67.31.43",
+		"longhorn":    "100.103.32.106",
+	},
+
 	"nodeAttrs": [
 		{
 			"target": ["tag:ipv6-only"],
@@ -28,11 +41,15 @@
 	],
 
 	"acls": [
-		// Personal devices and servers can reach everything.
-		{"action": "accept", "src": ["autogroup:member", "tag:server"], "dst": ["*:*"]},
-		// The wicek proxies reach the servers over SSH, and the Home Assistant API.
+		// Personal devices can reach everything.
+		{"action": "accept", "src": ["autogroup:member"], "dst": ["*:*"]},
+		// The servers use Pi-hole for DNS, and Home Assistant shows its statistics.
+		// Nothing else: Wicek has root on Home Assistant, and anyone who reaches the
+		// Longhorn UI can become root on the Pi, because it has no login.
+		{"action": "accept", "src": ["tag:server"], "dst": ["tag:k8s:53", "pi-hole:443", "pi-hole-v6:443"]},
+		// The wicek proxy reaches Home Assistant over SSH and its API, but not the Pi.
 		// The other proxies (tag:k8s) only answer connections, so they get no rule.
-		{"action": "accept", "src": ["tag:wicek-egress"], "dst": ["tag:server:22,8123"]},
+		{"action": "accept", "src": ["tag:wicek-egress"], "dst": ["homeassistant:22,8123", "homeassistant-v6:22,8123"]},
 		// The machine my coding agents run on: kubectl, DNS, and the Home Assistant
 		// API. No web UIs, because Longhorn's has no login.
 		{"action": "accept", "src": ["tag:agents"], "dst": ["tag:k8s-operator:443", "tag:k8s:53", "tag:server:8123"]},
@@ -83,17 +100,12 @@
 			"dst":    ["autogroup:self"],
 			"users":  ["autogroup:nonroot", "root"],
 		},
-		// Allow members to SSH into servers.
+		// Allow members to SSH into servers. Never add Wicek or another agent here, not
+		// even as a user without sudo. This file can't turn off port forwarding, and the
+		// server reaches every pod, including Longhorn's API, which has no login.
 		{
 			"action": "accept",
 			"src":    ["autogroup:member"],
-			"dst":    ["tag:server"],
-			"users":  ["xxczaki"],
-		},
-		// Allow wicek to SSH into servers.
-		{
-			"action": "accept",
-			"src":    ["tag:wicek-egress"],
 			"dst":    ["tag:server"],
 			"users":  ["xxczaki"],
 		},
@@ -107,12 +119,13 @@
 		},
 		{
 			"src":    "tag:wicek-egress",
-			"accept": ["tag:server:22", "tag:server:8123"],
-			"deny":   ["tag:server:6443", "tag:k8s:443", "tag:k8s-operator:443"],
+			"accept": ["homeassistant:22", "homeassistant:8123", "homeassistant-v6:22", "homeassistant-v6:8123"],
+			"deny":   ["raspberrypi:22", "tag:server:6443", "tag:k8s:443", "tag:k8s-operator:443"],
 		},
 		{
 			"src":    "tag:server",
-			"accept": ["tag:k8s:53", "tag:k8s:443"],
+			"accept": ["tag:k8s:53", "pi-hole:443", "pi-hole-v6:443"],
+			"deny":   ["longhorn:443", "raspberrypi:22", "tag:server:6443", "tag:k8s-operator:443"],
 		},
 		{
 			"src":    "tag:agents",
@@ -127,10 +140,14 @@
 			"deny": ["root", "xxczaki"],
 		},
 		{
-			"src":    "tag:wicek-egress",
-			"dst":    ["tag:server"],
-			"accept": ["xxczaki"],
-			"deny":   ["root"],
+			"src":  "tag:wicek-egress",
+			"dst":  ["tag:server"],
+			"deny": ["root", "xxczaki"],
+		},
+		{
+			"src":  "tag:server",
+			"dst":  ["tag:server"],
+			"deny": ["root", "xxczaki"],
 		},
 		{
 			"src":  "tag:agents",
