@@ -36,12 +36,23 @@ spec:
         - ports:
             - port: "6379"
               protocol: TCP
-    # Discord assigns the voice server and its UDP port per call.
+    # Discord assigns the voice server and its UDP port per call. The
+    # voice WebSocket can also use any of Cloudflare's other HTTPS ports.
     - toEntities:
         - world
       toPorts:
         - ports:
             - port: "443"
+              protocol: TCP
+            - port: "2053"
+              protocol: TCP
+            - port: "2083"
+              protocol: TCP
+            - port: "2087"
+              protocol: TCP
+            - port: "2096"
+              protocol: TCP
+            - port: "8443"
               protocol: TCP
             - port: "1"
               endPort: 65535
