@@ -105,14 +105,6 @@ $ kubectl -n discord-bot rollout restart deployment/discord-bot
 
 Don't restart the operator for this. It rechecks every item, which uses up more of the 1,000 requests a day that all service accounts share, and it doesn't restart the apps.
 
-These apps only read the secret when they start:
-
-| Item | Namespace | Restart |
-|---|---|---|
-| `secrets` | `discord-bot` | `deployment/discord-bot` |
-| `wicek-secrets` (except the Claude token) | `wicek` | `deployment/wicek-chart` |
-| `home-assistant-ssh` | `wicek` | `deployment/wicek-chart` |
-
 The operator's own service account token is the one bootstrap secret. It is stored in the `Homelab` vault as `onepassword-operator-service-account` and created by hand on a fresh cluster:
 
 ```sh
