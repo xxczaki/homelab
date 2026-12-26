@@ -1,0 +1,190 @@
+# What Wicek can do in the cluster. The token stays in its broker sidecar
+# (kubernetes.enabled in chart.yaml), so the agent itself never holds it.
+#
+# Wicek reads untrusted content, so nothing here may lead to Secrets or to root
+# on the node. That rules out:
+#   - creating or patching workloads, because they can mount any Secret in their
+#     namespace. This includes `kubectl rollout restart`, which is a patch.
+#   - running commands in pods, because their environment and files hold Secrets
+#   - patching a OnePasswordItem, because it can point at any item in the vault
+#   - nodes/proxy, because the kubelet runs commands in any pod
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: wicek-view
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  # Built in. Leaves out Secrets.
+  name: view
+subjects:
+  - kind: ServiceAccount
+    name: wicek-chart
+    namespace: wicek
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: wicek-diagnostics
+rules:
+  - apiGroups: [""]
+    resources: [nodes, persistentvolumes]
+    verbs: [get, list, watch]
+  - apiGroups: [storage.k8s.io]
+    resources: [storageclasses, volumeattachments]
+    verbs: [get, list, watch]
+  - apiGroups: [apiextensions.k8s.io]
+    resources: [customresourcedefinitions]
+    verbs: [get, list, watch]
+  - apiGroups: [metrics.k8s.io]
+    resources: [nodes, pods]
+    verbs: [get, list]
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [clusterroles, clusterrolebindings, roles, rolebindings]
+    verbs: [get, list, watch]
+  - apiGroups: [admissionregistration.k8s.io]
+    resources: ["*"]
+    verbs: [get, list, watch]
+  - apiGroups: [argoproj.io, cilium.io, longhorn.io, monitoring.coreos.com, onepassword.com, tailscale.com]
+    resources: ["*"]
+    verbs: [get, list, watch]
+  - nonResourceURLs: [/metrics]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: wicek-diagnostics
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: wicek-diagnostics
+subjects:
+  - kind: ServiceAccount
+    name: wicek-chart
+    namespace: wicek
+---
+# Restarts an app: its Deployment, StatefulSet, or DaemonSet replaces a deleted
+# pod with an identical one. Bound per namespace below. Left out on purpose:
+# kube-system and longhorn (would cut the network or the disks), and tetragon
+# and cosign-system (they guard against Wicek too).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: wicek-restart
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: wicek-restart
+  namespace: argo-cd
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: wicek-restart
+subjects:
+  - kind: ServiceAccount
+    name: wicek-chart
+    namespace: wicek
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: wicek-restart
+  namespace: discord-bot
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: wicek-restart
+subjects:
+  - kind: ServiceAccount
+    name: wicek-chart
+    namespace: wicek
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: wicek-restart
+  namespace: monitoring
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: wicek-restart
+subjects:
+  - kind: ServiceAccount
+    name: wicek-chart
+    namespace: wicek
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: wicek-restart
+  namespace: onepassword
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: wicek-restart
+subjects:
+  - kind: ServiceAccount
+    name: wicek-chart
+    namespace: wicek
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: wicek-restart
+  namespace: pi-hole
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: wicek-restart
+subjects:
+  - kind: ServiceAccount
+    name: wicek-chart
+    namespace: wicek
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: wicek-restart
+  namespace: tailscale
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: wicek-restart
+subjects:
+  - kind: ServiceAccount
+    name: wicek-chart
+    namespace: wicek
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: wicek-restart
+  namespace: tsidp
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: wicek-restart
+subjects:
+  - kind: ServiceAccount
+    name: wicek-chart
+    namespace: wicek
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: wicek-restart
+  namespace: wicek
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: wicek-restart
+subjects:
+  - kind: ServiceAccount
+    name: wicek-chart
+    namespace: wicek
