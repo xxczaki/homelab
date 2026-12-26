@@ -64,10 +64,15 @@ spec:
             metricsTuning:
               dropEmptyContainerLabels: true
               dropEmptyImageLabels: true
-              excludeNamespaces:
-                - monitoring
-                - kube-system
-                - longhorn
+            # System namespaces only send memory use, to save series. They hold
+            # about half of all pod memory, so without it an alert about a full
+            # node can't be traced back to them.
+            extraMetricProcessingRules: |
+              rule {
+                source_labels = ["__name__", "namespace"]
+                regex         = "container_(cpu|fs|network|spec|memory_(cache|rss|swap|usage)).*;(kube-system|monitoring|longhorn)"
+                action        = "drop"
+              }
         applicationObservability:
           enabled: true
           collector: alloy-singleton
@@ -103,6 +108,11 @@ spec:
             metricsTuning:
               includeMetrics:
                 - node_hwmon_temp_celsius
+                # Stalls from a lack of memory, CPU, or disk speed
+                - node_pressure_.*
+                # Swapping, page reads from disk, and processes killed when
+                # memory ran out
+                - node_vmstat_(oom_kill|pgmajfault|pswpin|pswpout)
         integrations:
           collector: alloy-metrics
           alloy:
