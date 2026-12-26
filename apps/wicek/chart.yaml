@@ -172,9 +172,8 @@ spec:
               insecureTls: true
               methods: [GET, POST]
               auth:
-                type: unifi
-                usernameFile: /run/broker/unifi/username
-                passwordFile: /run/broker/unifi/password
+                type: api-key
+                tokenFile: /run/broker/unifi/credential
             - host: api.github.com
               auth:
                 type: github-app
