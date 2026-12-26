@@ -12,24 +12,30 @@ permissions: {}
 jobs:
   update-apps-table:
     runs-on: ubuntu-latest
+    environment:
+      name: gitops
+      deployment: false
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: false
+          # The main ruleset can't let github.token through, only deploy keys
+          # and GitHub Apps
+          ssh-key: ${{ secrets.README_DEPLOY_KEY }}
 
       - name: Generate applications table
         run: |
           chmod +x scripts/generate-apps-table.sh
           ./scripts/generate-apps-table.sh
 
-      - name: Stage readme changes
-        run: git add readme.md
-
       - name: Commit readme changes
-        uses: xxczaki/actions/commit-via-api@1e384f1ffb77284a4bc09e56dfb3d511ce9a52e1 # v1.1.0
-        with:
-          token: ${{ github.token }}
-          message: "docs: update applications table in readme"
-          body: "Co-authored-by: Antoni Kępiński <22645979+xxczaki@users.noreply.github.com>"
+        run: |
+          git add readme.md
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'docs: update applications table in readme' \
+            -m 'Co-authored-by: Antoni Kępiński <22645979+xxczaki@users.noreply.github.com>'
+          git pull --rebase origin main
+          git push origin HEAD:main
