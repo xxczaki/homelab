@@ -1,6 +1,5 @@
-# Every pod in the namespace (the operator, the watchdog CronJob, and the rate
-# limit check) may resolve names and talk to the API server. Nothing else gets
-# in or out.
+# Every pod in the namespace (the operator and the watchdog CronJob) may
+# resolve names and talk to the API server. Nothing else gets in or out.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -35,8 +34,7 @@ spec:
             - port: "6443"
               protocol: TCP
 ---
-# The operator and the rate limit check can only reach the domains 1Password
-# lists for 1password.com
+# The operator can only reach the domains 1Password lists for 1password.com
 # accounts: https://support.1password.com/ports-domains/
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -45,12 +43,8 @@ metadata:
   namespace: onepassword
 spec:
   endpointSelector:
-    matchExpressions:
-      - key: name
-        operator: In
-        values:
-          - onepassword-connect
-          - onepassword-rate-limit
+    matchLabels:
+      name: onepassword-connect
   egress:
     # Cilium reads the DNS replies to find the IP addresses of the domains below.
     - toEndpoints:
