@@ -43,7 +43,6 @@ spec:
           enabled: true
           priorityClassName: evict-first
           logins:
-            type: logins
             vault: Wicek Logins
             tokenFile: /run/broker/wicek-logins/credential
             mailServer: imap.mail.me.com
@@ -65,8 +64,6 @@ spec:
             enabled: true
             hostname: wicek-webhooks
             funnel: true
-        networkPolicy:
-          extraEgressPorts: [993]
         readersDefaults:
           memory: 512Mi
           callbackBaseUrl: https://wicek-webhooks.tail12a84.ts.net
@@ -155,8 +152,6 @@ spec:
               secretName: icloud
             - name: home-assistant-ssh
               secretName: home-assistant-ssh
-            - name: wicek-logins
-              secretName: wicek-logins
             - name: google-budget
               secretName: google-budget
           hosts:
@@ -209,22 +204,6 @@ spec:
                 keyFile: /run/broker/google-budget/credential
                 scopes:
                   - https://www.googleapis.com/auth/spreadsheets
-            - host: imap.broker
-              methods: [GET]
-              auth:
-                type: imap
-                server: imap.mail.me.com
-                usernameFile: /run/broker/icloud/username
-                passwordFile: /run/broker/icloud/password
-            - host: logins.broker
-              methods: [GET]
-              auth:
-                type: logins
-                vault: Wicek Logins
-                tokenFile: /run/broker/wicek-logins/credential
-                mailServer: imap.mail.me.com
-                mailUsernameFile: /run/broker/icloud/username
-                mailPasswordFile: /run/broker/icloud/password
           sshKeys:
             - /run/broker/home-assistant-ssh/private-key
         image:
