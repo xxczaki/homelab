@@ -123,6 +123,8 @@ spec:
               - name: enable-banking
                 secretName: enable-banking
           - name: health
+            # Nobody else can write to this data, so the agent may read the answers
+            shareAnswers: true
             description: "The user's Apple Health data from their iPhone: sleep, activity, heart, workouts, weight, nutrition, symptoms. Ask it for any health or fitness question."
             prompt: |
               # Apple Health snapshot
