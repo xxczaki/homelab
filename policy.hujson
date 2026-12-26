@@ -62,8 +62,8 @@
 				],
 			},
 		},
-		// Agents can look but not change anything, and can't read Secrets. Bound
-		// by apps/tailscale/agents-rbac.yaml.
+		// Agents can look at everything except Secrets, and debug and restart my own
+		// apps. Bound by apps/tailscale/agents-rbac.yaml.
 		{
 			"src": ["tag:agents"],
 			"dst": ["tag:k8s-operator"],

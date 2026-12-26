@@ -47,3 +47,93 @@ subjects:
   - apiGroup: rbac.authorization.k8s.io
     kind: Group
     name: tailnet-agents
+---
+# Debugging in the namespaces of my own apps. A shell in most other pods would
+# give root on the server or admin in the cluster.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: tailnet-agents-debug
+rules:
+  - apiGroups: [""]
+    resources: [pods/exec, pods/portforward]
+    # kubectl opens these with a GET, and the API server also checks `create`.
+    verbs: [get, create]
+  # Restarts a pod: its Deployment or StatefulSet creates a new one.
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: tailnet-agents-debug
+  namespace: discord-bot
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: tailnet-agents-debug
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: tailnet-agents
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: tailnet-agents-debug
+  namespace: pi-hole
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: tailnet-agents-debug
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: tailnet-agents
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: tailnet-agents-debug
+  namespace: wicek
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: tailnet-agents-debug
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: tailnet-agents
+---
+# RBAC can't tell pods in a namespace apart, so this limits Wicek to its readers.
+# Its main pod can SSH to the server, the account browser is signed in to
+# websites, and the brokers hold the bank key.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: tailnet-agents-debug
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CONNECT]
+        resources: [pods/exec, pods/portforward]
+  matchConditions:
+    - name: from-agents
+      expression: "'tailnet-agents' in request.userInfo.groups"
+  validations:
+    - expression: >-
+        request.namespace != 'wicek' ||
+        request.name.matches('^wicek-chart-reader-[a-z]+-[a-z0-9]+-[a-z0-9]{5}$')
+      message: Agents can only open a shell or forward ports to Wicek's readers.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: tailnet-agents-debug
+spec:
+  policyName: tailnet-agents-debug
+  validationActions: [Deny]
