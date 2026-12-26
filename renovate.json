@@ -68,6 +68,16 @@
 			"matchPackageNames": ["quay.io/argoproj/argocd"],
 			"matchUpdateTypes": ["minor"],
 			"automerge": false
+		},
+		{
+			"description": "Tofu providers run with the Grafana and state secrets as soon as they reach main, so merge them by hand",
+			"matchFileNames": ["terraform/grafana/**"],
+			"automerge": false
+		},
+		{
+			"description": "Same for the actions that run next to those secrets",
+			"matchPackageNames": ["opentofu/setup-opentofu", "1password/load-secrets-action"],
+			"automerge": false
 		}
 	],
 	"ignoreTests": true

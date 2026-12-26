@@ -1,12 +1,18 @@
 name: OpenTofu (Grafana)
 
+# A plan runs code from the branch, so whoever can push the branch can read the
+# secrets. Only the "tofu" environment has them, and it only accepts branches
+# that a ruleset lets nobody but me push to. Plans run on push because GitHub
+# checks the environment against the branch name there. On pull_request it sees
+# refs/pull/<n>/merge, which looks the same for every author.
 on:
   pull_request:
     paths:
       - "terraform/grafana/**"
       - ".github/workflows/tofu-grafana.yml"
   push:
-    branches: [main]
+    # Same list as in the ruleset and the environment
+    branches: [main, "feat/*", "fix/*", "t3/*"]
     paths:
       - "terraform/grafana/**"
       - ".github/workflows/tofu-grafana.yml"
@@ -14,18 +20,40 @@ on:
 
 permissions: {}
 
-# One run at a time: the B2 backend has no state locking.
-concurrency:
-  group: tofu-grafana
-  cancel-in-progress: false
-
 jobs:
-  tofu:
-    # Fork PRs get no secrets; only run for branches in this repo.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+  validate:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    defaults:
+      run:
+        working-directory: terraform/grafana
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_wrapper: false
+
+      - run: tofu init -backend=false -lockfile=readonly -input=false
+
+      - run: tofu validate
+
+  tofu:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment:
+      name: tofu
+      deployment: false
+    permissions:
+      contents: read
+    # One run at a time: the B2 backend has no state locking.
+    concurrency:
+      group: tofu-grafana
+      cancel-in-progress: false
     defaults:
       run:
         working-directory: terraform/grafana
@@ -36,7 +64,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
+
+      - name: Merge main, so the plan shows what a merge would apply
+        if: github.ref != 'refs/heads/main'
+        run: git -c user.name=ci -c user.email=ci@localhost merge --no-edit origin/main
 
       - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
         with:
@@ -64,5 +97,5 @@ jobs:
         run: tofu plan -out=tfplan
 
       - name: Apply
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main'
         run: tofu apply tfplan

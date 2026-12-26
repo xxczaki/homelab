@@ -113,7 +113,15 @@ $ kubectl -n onepassword create secret generic onepassword-service-account-token
     --from-literal=token="$(op read 'op://Homelab/onepassword-operator-service-account/credential')"
 ```
 
-OpenTofu inputs (Grafana tokens, the B2 state key and the state encryption passphrase) live in the `Homelab CI` vault, item `tofu-grafana`. GitHub Actions reads them with a read-only service account whose token is the repository secret `OP_SERVICE_ACCOUNT_TOKEN`. To run OpenTofu locally:
+OpenTofu inputs (Grafana tokens, the B2 state key and the state encryption passphrase) live in the `Homelab CI` vault, item `tofu-grafana`. GitHub Actions reads them with a read-only service account whose token is the `OP_SERVICE_ACCOUNT_TOKEN` secret of the `tofu` environment.
+
+A plan can leak those secrets to whoever wrote the branch, so the environment only accepts `main`, `feat/*`, `fix/*`, and `t3/*`. Rulesets let nobody but me push to those, apart from the deploy app and Renovate on `main`. A PR from any other branch only gets `tofu validate`. After reading such a PR, either merge it or push the same commit under a trusted name to see its plan first:
+
+```sh
+$ git fetch origin && git push origin origin/some-branch:refs/heads/t3/some-branch
+```
+
+To run OpenTofu locally:
 
 ```sh
 $ cd terraform/grafana
