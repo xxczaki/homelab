@@ -1,0 +1,130 @@
+# Shows Wicek the node's processes, memory, and journal without an account on it:
+#   kubectl -n node-diagnostics exec ds/node-diagnostics -- journalctl -u k3s -n 50
+#
+# The programs come from the node's own NixOS system, so the image only has to
+# keep the pod running. It has no network, no Secrets, and no way to write to the
+# node. Before adding a mount, check that it holds no socket: the Nix daemon, for
+# example, runs builds on the node's network, where Longhorn's API has no login.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: node-diagnostics
+  labels:
+    # For hostPID and the hostPath mounts. The container itself is restricted.
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/audit: privileged
+    pod-security.kubernetes.io/warn: privileged
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: node-diagnostics
+  namespace: node-diagnostics
+  annotations:
+    # The namespace has to be there first.
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: node-diagnostics
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: node-diagnostics
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      hostPID: true
+      securityContext:
+        runAsNonRoot: true
+        # No other process may use this ID. Processes with the same one can read
+        # each other's environment.
+        runAsUser: 64500
+        runAsGroup: 64500
+        # systemd-journal on NixOS
+        supplementalGroups: [62]
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: node-diagnostics
+          image: registry.k8s.io/pause:3.10.2@sha256:f548e0e8e3dc1896ca956272154dde3314e8cc4fde0a57577ee9fa1c63f5baf4
+          env:
+            - name: PATH
+              value: /nix/var/nix/profiles/system/sw/bin
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 5m
+              memory: 8Mi
+            limits:
+              cpu: 500m
+              memory: 128Mi
+          volumeMounts:
+            - name: nix-store
+              mountPath: /nix/store
+              readOnly: true
+            # NixOS generations. "system" is the current one.
+            - name: nix-profiles
+              mountPath: /nix/var/nix/profiles
+              readOnly: true
+            - name: journal
+              mountPath: /var/log/journal
+              readOnly: true
+            # journalctl only shows the journal of the machine with this ID.
+            - name: machine-id
+              mountPath: /etc/machine-id
+              readOnly: true
+            - name: cgroup
+              mountPath: /host/cgroup
+              readOnly: true
+      volumes:
+        - name: nix-store
+          hostPath:
+            path: /nix/store
+            type: Directory
+        - name: nix-profiles
+          hostPath:
+            path: /nix/var/nix/profiles
+            type: Directory
+        - name: journal
+          hostPath:
+            path: /var/log/journal
+            type: Directory
+        - name: machine-id
+          hostPath:
+            path: /etc/machine-id
+            type: File
+        - name: cgroup
+          hostPath:
+            path: /sys/fs/cgroup
+            type: Directory
+---
+# The only pod Wicek may run programs in (see apps/wicek/rbac.yaml).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: node-diagnostics-exec
+  namespace: node-diagnostics
+rules:
+  - apiGroups: [""]
+    resources: [pods/exec]
+    # kubectl opens it with a GET, and the API server also checks `create`.
+    verbs: [get, create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: node-diagnostics-exec
+  namespace: node-diagnostics
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: node-diagnostics-exec
+subjects:
+  - kind: ServiceAccount
+    name: wicek-chart
+    namespace: wicek

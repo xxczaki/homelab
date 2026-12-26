@@ -53,6 +53,9 @@ spec:
               secretName: wicek-logins
             - name: icloud
               secretName: icloud
+        # kubectl through the broker, with the permissions in rbac.yaml
+        kubernetes:
+          enabled: true
         telemetry:
           enabled: true
           endpoint: http://grafana-k8s-monitoring-alloy-singleton.monitoring.svc.cluster.local:4318
