@@ -84,6 +84,21 @@ locals {
       no_data    = "Ok"
       on_error   = "Error"
     }
+    # A single etcd server can't finish deleting its own node, so the mark stays
+    # until someone removes it: docs/clear-node-deletion.md
+    NodeMarkedForDeletion = {
+      uid        = "node-marked-for-deletion"
+      expr       = "kube_node_deletion_timestamp"
+      lookback   = "10m0s"
+      interval   = "1m"
+      pending    = "15m0s"
+      comparison = "gt"
+      threshold  = 0
+      severity   = "warning"
+      summary    = "Node {{ $labels.node }} is marked for deletion. Don't clear its finalizer or add a server, see docs/clear-node-deletion.md"
+      no_data    = "Ok"
+      on_error   = "Error"
+    }
     NodeHighCpuUsage = {
       uid        = "node-high-cpu-usage"
       expr       = "(1 - avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m]))) * 100"
