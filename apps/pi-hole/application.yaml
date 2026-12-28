@@ -98,8 +98,8 @@ spec:
           # its own names – the Tailscale ingress name must be one of them.
           FTLCONF_webserver_domain: pi-hole.tail12a84.ts.net
 
-        DNS1: 1.1.1.1
-        DNS2: 2606:4700:4700::1111
+        DNS1: 9.9.9.9
+        DNS2: 2620:fe::fe
 
         dnsmasq:
           customSettings:
