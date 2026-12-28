@@ -57,10 +57,12 @@ in
     # Not 10.10.10.53: Pi-hole runs on this node, so the node must resolve
     # names before (and without) it. One is IPv6, in case IPv4 is down. Pods get
     # at most three.
+    # All are Quad9: CoreDNS picks one at random and passes on its errors, so
+    # with two providers, lookups would fail whenever either has problems.
     nameservers = [
-      "1.1.1.1"
-      "2606:4700:4700::1111"
       "9.9.9.9"
+      "2620:fe::fe"
+      "149.112.112.112"
     ];
     # Decides who can reach the node itself. Traffic to, from, and between pods
     # is up to Cilium's network policies, so everything from pods is accepted
