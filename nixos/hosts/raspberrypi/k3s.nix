@@ -262,10 +262,17 @@ in
   # MemoryMin only works if the parent cgroup has it too.
   systemd.slices.system.sliceConfig.MemoryMin = "1900M";
 
+  # Tetragon alerts on every module loaded while it runs, so what the pods need
+  # is loaded here, before it starts. See kata.nix for the Kata modules.
   boot.kernelModules = [
     "br_netfilter"
     "overlay"
     "iscsi_tcp"
+    # Encrypted Longhorn volumes
+    "dm_crypt"
+    # NAT rules
+    "nft_masq"
+    "nft_nat"
   ];
 
   systemd.tmpfiles.settings."10-k3s-audit"."/var/log/k3s-audit".d.mode = "0700";

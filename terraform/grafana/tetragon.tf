@@ -26,8 +26,10 @@ locals {
     # A shell started by the app or through kubectl exec counts. The procFS flag marks
     # programs that were already running when Tetragon started. Pi-hole's cron is part
     # of busybox, and its jobs also start shells through env, logrotate, and the pihole script.
+    # When Pi-hole starts, it drops its privileges with setpriv and capsh, which start shells too.
     # Longhorn cleans up its CSI socket through a shell whenever that container stops.
-    # It looks the same as kubectl exec, so only that exact command is skipped.
+    # When its driver deployer starts, two short-lived pods look for the kubelet's folder.
+    # Both look the same as kubectl exec, so only those exact scripts are skipped.
     ShellInPod = {
       uid      = "tetragon-shell-in-pod"
       severity = "warning"
@@ -37,8 +39,9 @@ locals {
           | pod_namespace != "" and pod_container != "wicek" and process_flags !~ ".*procFS.*"
           | binary =~ ".*/(sh|ash|bash|dash|zsh|fish|ksh)"
           | from_image != "true" or parent !~ ".*/(containerd-shim-runc-v2|crond?|Xvfb|sh|ash|bash|dash|[^/]+\\.sh)"
-          | from_image != "true" or pod_namespace != "pi-hole" or parent !~ "/bin/busybox|/usr/bin/env|/usr/local/bin/pihole|/usr/sbin/logrotate"
+          | from_image != "true" or pod_namespace != "pi-hole" or parent !~ "/bin/busybox|/bin/setpriv|/usr/bin/env|/usr/local/bin/pihole|/usr/sbin/(capsh|logrotate)"
           | pod_namespace != "longhorn" or pod_container != "longhorn-csi-plugin" or arguments != `-c "rm -f /csi//*"`
+          | pod_namespace != "longhorn" or pod_name !~ "discover-proc-(k3s|kubelet)-cmdline" or arguments !~ `(?s)-c "\s*find_(k3s|kubelet)_cmdline\(\) \{.*\}\s*find_(k3s|kubelet)_cmdline\s*"`
         [5m]))
       EOT
       summary  = "`{{ $labels.binary }}` was started by ${local.tetragon_parent} in ${local.tetragon_pod}"
