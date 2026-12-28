@@ -273,6 +273,8 @@ in
   };
 
   systemd.services.k3s = {
+    # The kubelet only reads this file when it starts.
+    restartTriggers = [ gracefulShutdown ];
     # GOGC=50 runs the Go GC at 1.5x live heap instead of 2x, so the k3s
     # server holds ~800 MB instead of ~1.2 GB for a ~550 MB live heap.
     environment.GOGC = "50";
