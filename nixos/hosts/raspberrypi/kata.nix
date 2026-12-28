@@ -51,4 +51,13 @@ let
 in
 {
   systemd.tmpfiles.rules = [ "L+ /opt/kata - - - - ${kata}" ];
+
+  # What the VMs use for networking and for talking to the host. Loaded at boot
+  # for the reason in k3s.nix.
+  boot.kernelModules = [
+    "act_mirred"
+    "cls_u32"
+    "vhost_net"
+    "vhost_vsock"
+  ];
 }
