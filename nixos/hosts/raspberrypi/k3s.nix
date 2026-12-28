@@ -222,6 +222,34 @@ let
     ];
   };
 
+  # --- Shutdown order ---
+  # Without this, systemd stops K3s and every container at once. Longhorn can be
+  # gone before its volumes are unmounted, and nothing tells Kata's shim to exit,
+  # so systemd waits 5 minutes for it.
+  # The kubelet stops one group at a time, lowest priority first, and waits for
+  # its volumes to be unmounted. These are upper limits, it moves on when done.
+  gracefulShutdown = yaml.generate "graceful-shutdown.yaml" {
+    apiVersion = "kubelet.config.k8s.io/v1beta1";
+    kind = "KubeletConfiguration";
+    shutdownGracePeriodByPodPriority = [
+      # Everything else
+      {
+        priority = 0;
+        shutdownGracePeriodSeconds = 60;
+      }
+      # longhorn-critical
+      {
+        priority = 1000000000;
+        shutdownGracePeriodSeconds = 30;
+      }
+      # system-cluster-critical and system-node-critical: Cilium and CoreDNS
+      {
+        priority = 2000000000;
+        shutdownGracePeriodSeconds = 15;
+      }
+    ];
+  };
+
   kataRuntime = pkgs.writeText "kata.toml" ''
     [plugins."io.containerd.cri.v1.runtime".containerd.runtimes.kata-qemu]
       runtime_type = "io.containerd.kata.v2"
@@ -245,6 +273,8 @@ in
   };
 
   systemd.services.k3s = {
+    # The kubelet only reads this file when it starts.
+    restartTriggers = [ gracefulShutdown ];
     # GOGC=50 runs the Go GC at 1.5x live heap instead of 2x, so the k3s
     # server holds ~800 MB instead of ~1.2 GB for a ~550 MB live heap.
     environment.GOGC = "50";
@@ -276,6 +306,16 @@ in
   ];
 
   systemd.tmpfiles.settings."10-k3s-audit"."/var/log/k3s-audit".d.mode = "0700";
+
+  # The kubelet has no flag for this, only a config file.
+  systemd.tmpfiles.settings."10-k3s-kubelet" = {
+    "/var/lib/rancher/k3s/agent/etc/kubelet.conf.d".d.mode = "0700";
+    "/var/lib/rancher/k3s/agent/etc/kubelet.conf.d/10-graceful-shutdown.conf"."L+".argument =
+      "${gracefulShutdown}";
+  };
+  # How long the kubelet may hold up a shutdown. Has to cover the sum of the
+  # limits in gracefulShutdown.
+  services.logind.settings.Login.InhibitDelayMaxSec = 120;
 
   # Register the Kata runtime (kata.nix) with K3s' containerd.
   systemd.tmpfiles.settings."10-kata-containerd" = {
