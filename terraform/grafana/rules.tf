@@ -45,9 +45,11 @@ locals {
       no_data    = "Ok"
       on_error   = "Error"
     }
+    # A reboot leaves some stopped pods behind as Failed. Whatever owned them has
+    # already started new ones, except for Jobs, where Failed is a real failure.
     PodNotReady = {
       uid        = "pod-not-ready"
-      expr       = "kube_pod_status_ready{condition=\"true\"} unless on(namespace, pod) (kube_pod_status_phase{phase=\"Succeeded\"} == 1)"
+      expr       = "kube_pod_status_ready{condition=\"true\"} unless on(namespace, pod) (kube_pod_status_phase{phase=\"Succeeded\"} == 1) unless on(namespace, pod) (kube_pod_status_phase{phase=\"Failed\"} == 1 and on(namespace, pod) kube_pod_owner{owner_kind!=\"Job\"})"
       lookback   = "15m0s"
       interval   = "1m"
       pending    = "15m0s"
