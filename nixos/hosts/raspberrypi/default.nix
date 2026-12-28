@@ -55,9 +55,11 @@ in
     useDHCP = false;
     useNetworkd = true;
     # Not 10.10.10.53: Pi-hole runs on this node, so the node must resolve
-    # names before (and without) it.
+    # names before (and without) it. One is IPv6, in case IPv4 is down. Pods get
+    # at most three.
     nameservers = [
       "1.1.1.1"
+      "2606:4700:4700::1111"
       "9.9.9.9"
     ];
     # Decides who can reach the node itself. Traffic to, from, and between pods
