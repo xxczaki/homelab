@@ -303,6 +303,8 @@ in
     # NAT rules
     "nft_masq"
     "nft_nat"
+    # The boot partition, which nixos-rebuild mounts
+    "nls_cp437"
   ];
 
   systemd.tmpfiles.settings."10-k3s-audit"."/var/log/k3s-audit".d.mode = "0700";

@@ -119,8 +119,10 @@ spec:
         probes:
           liveness:
             initialDelaySeconds: 300
+          # Pi-hole only answers once its blocklists are loaded, so it can get
+          # traffic as soon as this passes.
           readiness:
-            initialDelaySeconds: 300
+            initialDelaySeconds: 0
 
         resources:
           requests:
