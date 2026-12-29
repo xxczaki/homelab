@@ -139,7 +139,7 @@ spec:
             - name: google-budget
               secretName: google-budget
           tokens:
-            # Swapped for short-lived access to Google, see scripts/google-identity.sh
+            # Swapped for short-lived access to Google, see terraform/google
             - name: google
               audience: https://iam.googleapis.com/projects/811568808546/locations/global/workloadIdentityPools/homelab-k3s/providers/homelab-k3s
           hosts:

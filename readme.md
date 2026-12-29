@@ -13,7 +13,7 @@ Single-node [K3s](https://k3s.io) cluster managed entirely through [Argo CD](htt
 - **Monitoring:** [Grafana Cloud](https://grafana.com/products/cloud/) (Prometheus, Loki, Tempo) – alerting & OnCall managed via [OpenTofu](terraform/grafana)
 - **DNS:** [Pi-hole](https://pi-hole.net)
 - **Secrets:** [1Password Operator](https://github.com/1Password/onepassword-operator) (`Homelab` and `Wicek` vaults)
-- **Infrastructure as Code:** [OpenTofu](https://opentofu.org) (Grafana Cloud, run by GitHub Actions, state encrypted in Backblaze B2) + [NixOS](https://nixos.org) (node config, via [nixos-raspberrypi](https://github.com/nvmd/nixos-raspberrypi))
+- **Infrastructure as Code:** [OpenTofu](https://opentofu.org) (Grafana Cloud, run by GitHub Actions, and Google Cloud, run by hand, state encrypted in Backblaze B2) + [NixOS](https://nixos.org) (node config, via [nixos-raspberrypi](https://github.com/nvmd/nixos-raspberrypi))
 - **Dependency updates:** [Renovate](https://github.com/renovatebot/renovate)
 
 ## Applications
@@ -49,6 +49,7 @@ Single-node [K3s](https://k3s.io) cluster managed entirely through [Argo CD](htt
 │   ├── flake.nix
 │   └── hosts/raspberrypi/       # Base system, K3s, Kata, disk layout
 ├── terraform/
+│   ├── google/                  # Google Cloud sign-in for pods, run by hand
 │   └── grafana/                 # Grafana Cloud config (contact points, OnCall, notification policies)
 ├── policy.hujson                # Tailscale ACL policy (GitOps-managed)
 ├── scripts/                     # Utility scripts
@@ -113,10 +114,13 @@ $ kubectl -n onepassword create secret generic onepassword-service-account-token
     --from-literal=token="$(op read 'op://Homelab/onepassword-operator-service-account/credential')"
 ```
 
-Wicek signs in to Google without a stored key. Google trusts the cluster's service account tokens (Workload Identity Federation) and swaps one for short-lived access. The trust is set up in the Google Cloud project `xxczaki-homelab` by a script that is safe to run again. Do that after rotating the cluster's signing key, because Google keeps its own copy of the public keys:
+Wicek signs in to Google without a stored key. Google trusts the cluster's service account tokens (Workload Identity Federation) and swaps one for short-lived access. It reads the public keys from GitHub Pages, so a new signing key only needs `scripts/update-oidc-jwks.sh`. The trust is set up in [`terraform/google`](terraform/google), which I run by hand, so CI has no access to my Google account:
 
 ```sh
-$ ./scripts/google-identity.sh <personal Google account>
+$ cd terraform/google
+$ export GOOGLE_OAUTH_ACCESS_TOKEN="$(gcloud auth print-access-token --account=<personal Google account>)"
+$ op run --env-file=tofu.env -- tofu init
+$ op run --env-file=tofu.env -- tofu plan
 ```
 
 OpenTofu inputs (Grafana tokens, the B2 state key and the state encryption passphrase) live in the `Homelab CI` vault, item `tofu-grafana`. GitHub Actions reads them with a read-only service account whose token is the `OP_SERVICE_ACCOUNT_TOKEN` secret of the `tofu` environment.
