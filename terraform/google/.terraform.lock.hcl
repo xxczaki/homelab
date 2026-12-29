@@ -3,7 +3,7 @@
 
 provider "registry.opentofu.org/hashicorp/google" {
   version     = "8.12.0"
-  constraints = "~> 8.0"
+  constraints = "~> 8.12"
   hashes = [
     "h1:/uOUGLXWxUIu7H8yyzNXbzA8JhNWKNTrO9UkGrMNYqg=",
     "h1:04GEECjKgtNHUTrC/X7hfJtHVMsDFEekOuLJ6RFw/nw=",
