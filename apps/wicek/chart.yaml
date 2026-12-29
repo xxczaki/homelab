@@ -141,7 +141,7 @@ spec:
           tokens:
             # Swapped for short-lived access to Google, see scripts/google-identity.sh
             - name: google
-              audience: https://iam.googleapis.com/projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/homelab-k3s/providers/homelab-k3s
+              audience: https://iam.googleapis.com/projects/811568808546/locations/global/workloadIdentityPools/homelab-k3s/providers/homelab-k3s
           hosts:
             - host: parsify.grafana.net
               auth:
@@ -189,7 +189,7 @@ spec:
               auth:
                 type: google-workload-identity
                 tokenFile: /run/broker/google/token
-                audience: //iam.googleapis.com/projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/homelab-k3s/providers/homelab-k3s
+                audience: //iam.googleapis.com/projects/811568808546/locations/global/workloadIdentityPools/homelab-k3s/providers/homelab-k3s
                 serviceAccount: wicek-budget@wicek-511922.iam.gserviceaccount.com
                 scopes:
                   - https://www.googleapis.com/auth/spreadsheets
