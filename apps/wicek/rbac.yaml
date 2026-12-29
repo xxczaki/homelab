@@ -5,6 +5,8 @@
 # on the node. That rules out:
 #   - creating or patching workloads, because they can mount any Secret in their
 #     namespace. This includes `kubectl rollout restart`, which is a patch.
+#   - creating tokens for service accounts, because Google trusts the ones of
+#     Wicek's own (see scripts/google-identity.sh)
 #   - running commands in pods, because their environment and files hold Secrets
 #   - patching a OnePasswordItem, because it can point at any item in the vault
 #   - nodes/proxy, because the kubelet runs commands in any pod

@@ -138,6 +138,10 @@ spec:
               secretName: home-assistant-ssh
             - name: google-budget
               secretName: google-budget
+          tokens:
+            # Swapped for short-lived access to Google, see scripts/google-identity.sh
+            - name: google
+              audience: https://iam.googleapis.com/projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/homelab-k3s/providers/homelab-k3s
           hosts:
             - host: parsify.grafana.net
               auth:
@@ -183,8 +187,10 @@ spec:
                 - /v4/spreadsheets/1YLMFgg_fBi-t_tg0g4fZW4AKvX8LB-yeCjA4O77W2k8/*
                 - /v4/spreadsheets/1YLMFgg_fBi-t_tg0g4fZW4AKvX8LB-yeCjA4O77W2k8:*
               auth:
-                type: google-service-account
-                keyFile: /run/broker/google-budget/credential
+                type: google-workload-identity
+                tokenFile: /run/broker/google/token
+                audience: //iam.googleapis.com/projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/homelab-k3s/providers/homelab-k3s
+                serviceAccount: wicek-budget@wicek-511922.iam.gserviceaccount.com
                 scopes:
                   - https://www.googleapis.com/auth/spreadsheets
           sshKeys:
