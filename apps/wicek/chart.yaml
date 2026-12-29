@@ -8,7 +8,7 @@ spec:
   source:
     repoURL: https://github.com/xxczaki/wicek.git
     path: deploy/chart
-    targetRevision: d6e84e17db15a43821ba1b783ae5def8db325cba
+    targetRevision: dcc0b16bd07b8f8a9b0544dbe5ff5a5279c174f9
     helm:
       valuesObject:
         secrets:
@@ -190,7 +190,7 @@ spec:
           sshKeys:
             - /run/broker/home-assistant-ssh/private-key
         image:
-          tag: d6e84e17db15a43821ba1b783ae5def8db325cba
+          tag: dcc0b16bd07b8f8a9b0544dbe5ff5a5279c174f9
   destination:
     server: "https://kubernetes.default.svc"
     namespace: wicek
