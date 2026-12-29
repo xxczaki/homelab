@@ -123,6 +123,14 @@ $ op run --env-file=tofu.env -- tofu init
 $ op run --env-file=tofu.env -- tofu plan
 ```
 
+I'm also trying out Google Secret Manager as the replacement for the 1Password Operator, with the on-call heartbeat only. [External Secrets](https://external-secrets.io) copies it into the cluster and signs in the same way, so it needs no stored key either. OpenTofu creates the empty secrets and decides which namespace may read each one. The values are added by hand, so they never end up in its state:
+
+```sh
+$ op read --no-newline 'op://Homelab/oncall-heartbeat/url' |
+    gcloud secrets versions add oncall-heartbeat --data-file=- \
+      --project=xxczaki-homelab --account=<personal Google account>
+```
+
 OpenTofu inputs (Grafana tokens, the B2 state key and the state encryption passphrase) live in the `Homelab CI` vault, item `tofu-grafana`. GitHub Actions reads them with a read-only service account whose token is the `OP_SERVICE_ACCOUNT_TOKEN` secret of the `tofu` environment.
 
 A plan can leak those secrets to whoever wrote the branch, so the environment only accepts `main`, `feat/*`, `fix/*`, and `t3/*`. Rulesets let nobody but me push to those, apart from the deploy app and Renovate on `main`. A PR from any other branch only gets `tofu validate`. After reading such a PR, either merge it or push the same commit under a trusted name to see its plan first:

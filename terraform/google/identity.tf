@@ -1,13 +1,26 @@
 # Lets pods sign in to Google without a stored key (Workload Identity Federation).
 # Google checks a pod's token against the public keys that the issuer publishes.
-# For now, only Wicek's broker may do that.
+# Only the service accounts below may do that.
 locals {
   wicek_subject = "system:serviceaccount:wicek:wicek-chart"
+
+  # External Secrets signs in as these, one per namespace
+  external_secrets_subjects = {
+    monitoring = "system:serviceaccount:monitoring:external-secrets"
+  }
+
+  trusted_subjects = concat([local.wicek_subject], values(local.external_secrets_subjects))
 }
 
 resource "google_project" "homelab" {
   name       = "Homelab"
   project_id = "xxczaki-homelab"
+
+  # Secret Manager needs a billing account. I link it by hand, so that its ID
+  # stays out of this repository.
+  lifecycle {
+    ignore_changes = [billing_account]
+  }
 }
 
 resource "google_project_service" "homelab" {
@@ -15,6 +28,7 @@ resource "google_project_service" "homelab" {
     "cloudresourcemanager.googleapis.com",
     "iam.googleapis.com",
     "iamcredentials.googleapis.com",
+    "secretmanager.googleapis.com",
     "sts.googleapis.com",
   ])
 
@@ -34,7 +48,7 @@ resource "google_iam_workload_identity_pool_provider" "homelab" {
   display_name                       = "Homelab K3s"
 
   attribute_mapping   = { "google.subject" = "assertion.sub" }
-  attribute_condition = "assertion.sub == '${local.wicek_subject}'"
+  attribute_condition = "assertion.sub in ${jsonencode(local.trusted_subjects)}"
 
   oidc {
     issuer_uri = "https://xxczaki.github.io/homelab"

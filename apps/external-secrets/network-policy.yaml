@@ -1,0 +1,42 @@
+# The operator can only reach DNS, the API server, and the two Google APIs it
+# needs: one to sign in, one to read secrets. Nothing gets in.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: default
+  namespace: external-secrets
+spec:
+  endpointSelector: {}
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  # An empty rule matches no peer. Cilium only enforces a direction that has
+  # at least one rule, so this is what turns the ingress deny on.
+  ingress:
+    - {}
+  egress:
+    # Cilium reads the DNS replies to find the IP addresses of the domains below.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+    - toFQDNs:
+        - matchName: sts.googleapis.com
+        - matchName: secretmanager.googleapis.com
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
