@@ -1,0 +1,58 @@
+# Copies secrets from Google Secret Manager into Kubernetes Secrets. On trial with
+# the on-call heartbeat only. Everything else still comes from 1Password.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: external-secrets
+  namespace: argo-cd
+spec:
+  project: external-secrets
+  source:
+    chart: external-secrets
+    repoURL: https://charts.external-secrets.io
+    targetRevision: 3.0.0
+    helm:
+      valuesObject:
+        # Only this namespace, so it can't read or change Secrets anywhere else
+        scopedNamespace: monitoring
+        scopedRBAC: true
+        rbac:
+          # It could get a token for every service account in the namespace
+          # otherwise. See secret-store.yaml in heartbeat for the one it needs.
+          serviceAccountTokenCreate: false
+          leaderElection:
+            create: false
+          servicebindings:
+            create: false
+        # Would write secrets from the cluster back to Google
+        processPushSecret: false
+        processClusterPushSecret: false
+        openshiftFinalizers: false
+        crds:
+          createClusterExternalSecret: false
+          createClusterGenerator: false
+          createClusterPushSecret: false
+          createClusterSecretStore: false
+          createPushSecret: false
+        # These two only validate manifests before they are saved. Without them,
+        # a mistake shows up in the resource's status instead.
+        webhook:
+          create: false
+        certController:
+          create: false
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            memory: 256Mi
+  destination:
+    server: "https://kubernetes.default.svc"
+    namespace: external-secrets
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      # The CRDs are too big for the annotation that a normal apply adds
+      - ServerSideApply=true
