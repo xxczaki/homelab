@@ -60,6 +60,15 @@ spec:
                 regex         = "kube_pod_container_info;(kube-system|monitoring|longhorn)"
                 action        = "drop"
               }
+              // Most ReplicaSets are old ones scaled to zero, and nothing uses
+              // these metrics. Grafana needs kube_replicaset_owner to match pods
+              // to Deployments. Series double for a few minutes after a reboot,
+              // and Grafana drops data above 15,000.
+              rule {
+                source_labels = ["__name__"]
+                regex         = "kube_replicaset_(created|metadata_generation|spec_replicas|status_.*)"
+                action        = "drop"
+              }
           cadvisor:
             metricsTuning:
               dropEmptyContainerLabels: true
