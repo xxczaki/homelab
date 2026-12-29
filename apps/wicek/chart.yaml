@@ -136,8 +136,6 @@ spec:
               secretName: icloud
             - name: home-assistant-ssh
               secretName: home-assistant-ssh
-            - name: google-budget
-              secretName: google-budget
           tokens:
             # Swapped for short-lived access to Google, see terraform/google
             - name: google
