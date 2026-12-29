@@ -50,6 +50,14 @@ provider "google" {
   project = "xxczaki-homelab"
 }
 
+# The budgets API wants to know which project a request from a user belongs to
+provider "google" {
+  alias                 = "budget"
+  project               = "xxczaki-homelab"
+  billing_project       = "xxczaki-homelab"
+  user_project_override = true
+}
+
 variable "state_passphrase" {
   description = "Passphrase for OpenTofu state and plan encryption"
   type        = string
