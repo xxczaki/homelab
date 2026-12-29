@@ -8,11 +8,11 @@ spec:
   source:
     repoURL: https://github.com/xxczaki/discord-bot.git
     path: deploy/chart
-    targetRevision: 7f74bbb659be7285c3811ff21172380d64de4ea5
+    targetRevision: 556e3673418a9d3c178789e669b91aa682b25179
     helm:
       valuesObject:
         image:
-          tag: 7f74bbb659be7285c3811ff21172380d64de4ea5
+          tag: 556e3673418a9d3c178789e669b91aa682b25179
         secrets:
           token:
             name: secrets
