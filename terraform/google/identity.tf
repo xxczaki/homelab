@@ -26,6 +26,7 @@ resource "google_project" "homelab" {
 
 resource "google_project_service" "homelab" {
   for_each = toset([
+    "billingbudgets.googleapis.com",
     "cloudresourcemanager.googleapis.com",
     "iam.googleapis.com",
     "iamcredentials.googleapis.com",

@@ -49,7 +49,7 @@ Single-node [K3s](https://k3s.io) cluster managed entirely through [Argo CD](htt
 │   ├── flake.nix
 │   └── hosts/raspberrypi/       # Base system, K3s, Kata, disk layout
 ├── terraform/
-│   ├── google/                  # Google Cloud sign-in for pods and empty secrets, run by hand
+│   ├── google/                  # Google Cloud sign-in for pods, empty secrets, and a budget, run by hand
 │   └── grafana/                 # Grafana Cloud config (contact points, OnCall, notification policies)
 ├── policy.hujson                # Tailscale ACL policy (GitOps-managed)
 ├── scripts/                     # Utility scripts
