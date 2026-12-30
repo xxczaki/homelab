@@ -134,8 +134,9 @@ in
     # zram pages one at a time (readahead only helps disk swap).
     "vm.swappiness" = 100;
     "vm.page-cluster" = 0;
-    # The kernel default on this node appears to hold back about 1 GB of
-    # otherwise available memory. 128 MB still leaves room for sudden spikes.
+    # Free memory the kernel keeps in reserve. Its own pick on this node, 400 MB,
+    # makes about 1.2 GB count as unavailable, so NodeHighMemoryUsage fires under
+    # normal load. With 128 MB, it is about 0.45 GB.
     "vm.min_free_kbytes" = 131072;
   };
 
