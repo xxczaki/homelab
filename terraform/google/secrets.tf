@@ -3,7 +3,21 @@
 # hand, so it never ends up in the state.
 locals {
   secrets = {
-    oncall-heartbeat = "monitoring"
+    discord-bot              = "discord-bot"
+    grafana-cloud-logs       = "monitoring"
+    grafana-cloud-metrics    = "monitoring"
+    grafana-cloud-traces     = "monitoring"
+    oncall-heartbeat         = "monitoring"
+    tsidp-authkey            = "tsidp"
+    wicek-enable-banking     = "wicek"
+    wicek-github-app         = "wicek"
+    wicek-grafana-cloud      = "wicek"
+    wicek-home-assistant     = "wicek"
+    wicek-home-assistant-ssh = "wicek"
+    wicek-icloud             = "wicek"
+    wicek-logins             = "wicek"
+    wicek-secrets            = "wicek"
+    wicek-unifi              = "wicek"
   }
 }
 

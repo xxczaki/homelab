@@ -124,7 +124,7 @@ $ op run --env-file=tofu.env -- tofu init
 $ op run --env-file=tofu.env -- tofu plan
 ```
 
-I'm also trying out Google Secret Manager as the replacement for the 1Password Operator, with the on-call heartbeat only. [External Secrets](https://external-secrets.io) copies it into the cluster and signs in the same way, so it needs no stored key either. OpenTofu creates the empty secrets and decides which namespace may read each one. The values are added by hand, so they never end up in its state:
+I'm moving these secrets to Google Secret Manager, which will replace the 1Password Operator. [External Secrets](https://external-secrets.io) copies them into the cluster and signs in the same way, so it needs no stored key either. OpenTofu creates the empty secrets and decides which namespace may read each one. The values are added by hand, so they never end up in its state. Each one is a JSON object with the keys of the Kubernetes `Secret`, apart from `oncall-heartbeat`, which is just the URL:
 
 ```sh
 $ op read --no-newline 'op://Homelab/oncall-heartbeat/url' |

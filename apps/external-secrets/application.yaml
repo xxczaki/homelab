@@ -1,5 +1,5 @@
-# Copies secrets from Google Secret Manager into Kubernetes Secrets. On trial with
-# the on-call heartbeat only. Everything else still comes from 1Password.
+# Copies secrets from Google Secret Manager into Kubernetes Secrets. It can read and
+# change Secrets in every namespace, because the chart only supports one or all.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -13,17 +13,18 @@ spec:
     targetRevision: 3.0.0
     helm:
       valuesObject:
-        # Only this namespace, so it can't read or change Secrets anywhere else
-        scopedNamespace: monitoring
-        scopedRBAC: true
         rbac:
-          # It could get a token for every service account in the namespace
-          # otherwise. See secret-store.yaml in heartbeat for the one it needs.
+          # It could get a token for every service account in the cluster
+          # otherwise. Each secret-store.yaml allows the one it needs.
           serviceAccountTokenCreate: false
           leaderElection:
             create: false
           servicebindings:
             create: false
+        # Every namespace has its own store, so that Google can tell them apart
+        processClusterStore: false
+        processClusterExternalSecret: false
+        processClusterGenerator: false
         # Would write secrets from the cluster back to Google
         processPushSecret: false
         processClusterPushSecret: false
