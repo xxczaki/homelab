@@ -1,4 +1,4 @@
-# External Secrets can only deploy its own chart, into the namespaces below.
+# External Secrets can only deploy its own chart into its own namespace.
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
@@ -13,8 +13,6 @@ spec:
   destinations:
     - server: https://kubernetes.default.svc
       namespace: external-secrets
-    - server: https://kubernetes.default.svc
-      namespace: monitoring
   clusterResourceWhitelist:
     - group: rbac.authorization.k8s.io
       kind: ClusterRole
