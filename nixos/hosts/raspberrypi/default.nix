@@ -134,6 +134,9 @@ in
     # zram pages one at a time (readahead only helps disk swap).
     "vm.swappiness" = 100;
     "vm.page-cluster" = 0;
+    # The kernel default on this node appears to hold back about 1 GB of
+    # otherwise available memory. 128 MB still leaves room for sudden spikes.
+    "vm.min_free_kbytes" = 131072;
   };
 
   # --- Tailscale (host tailscaled) ---
