@@ -1,6 +1,7 @@
 # Volumes in this class are encrypted on the Pi and in their Backblaze backups.
-# The key is in 1Password (longhorn-volume-encryption). If it's lost or changed,
-# the volumes and their backups can't be read.
+# The key is in Google Secret Manager, with a copy in 1Password (both called
+# longhorn-volume-encryption). If it's lost or changed, the volumes and their
+# backups can't be read.
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
