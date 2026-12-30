@@ -8,8 +8,8 @@
 #   - creating tokens for service accounts, because Google trusts the ones of
 #     Wicek's own (see terraform/google)
 #   - running commands in pods, because their environment and files hold Secrets
-#   - patching a OnePasswordItem, because it can point at any item in the vault
-#   - creating or patching an ExternalSecret or a SecretStore, for the same reason
+#   - creating or patching an ExternalSecret or a SecretStore, because External
+#     Secrets can read every Secret and would act on Wicek's behalf
 #   - nodes/proxy, because the kubelet runs commands in any pod
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -48,7 +48,7 @@ rules:
   - apiGroups: [admissionregistration.k8s.io]
     resources: ["*"]
     verbs: [get, list, watch]
-  - apiGroups: [argoproj.io, cilium.io, external-secrets.io, longhorn.io, monitoring.coreos.com, onepassword.com, tailscale.com]
+  - apiGroups: [argoproj.io, cilium.io, external-secrets.io, longhorn.io, monitoring.coreos.com, tailscale.com]
     resources: ["*"]
     verbs: [get, list, watch]
   - nonResourceURLs: [/metrics]
@@ -126,7 +126,7 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: wicek-restart
-  namespace: onepassword
+  namespace: external-secrets
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole

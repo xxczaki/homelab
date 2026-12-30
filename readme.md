@@ -12,7 +12,7 @@ Single-node [K3s](https://k3s.io) cluster managed entirely through [Argo CD](htt
 - **Storage:** [Longhorn](https://longhorn.io) with [Backblaze B2](https://www.backblaze.com/cloud-storage) backups
 - **Monitoring:** [Grafana Cloud](https://grafana.com/products/cloud/) (Prometheus, Loki, Tempo) – alerting & OnCall managed via [OpenTofu](terraform/grafana)
 - **DNS:** [Pi-hole](https://pi-hole.net)
-- **Secrets:** [1Password Operator](https://github.com/1Password/onepassword-operator) (`Homelab` and `Wicek` vaults)
+- **Secrets:** [External Secrets](https://external-secrets.io) with [Google Secret Manager](https://cloud.google.com/secret-manager)
 - **Infrastructure as Code:** [OpenTofu](https://opentofu.org) (Grafana Cloud, run by GitHub Actions, and Google Cloud, run by hand, state encrypted in Backblaze B2) + [NixOS](https://nixos.org) (node config, via [nixos-raspberrypi](https://github.com/nvmd/nixos-raspberrypi))
 - **Dependency updates:** [Renovate](https://github.com/renovatebot/renovate)
 
@@ -29,7 +29,6 @@ Single-node [K3s](https://k3s.io) cluster managed entirely through [Argo CD](htt
 | [heartbeat](apps/heartbeat) | Git | - |
 | [k8s-monitoring](apps/k8s-monitoring) | Helm | v4.6.4 |
 | [longhorn](apps/longhorn) | Helm | v1.13.1 |
-| [onepassword-operator](apps/onepassword-operator) | Helm | v2.4.4 |
 | [pi-hole](apps/pi-hole) | Helm | v2.39.0 |
 | [policy-controller](apps/policy-controller) | Helm | v0.10.8 |
 | [tailscale](apps/tailscale) | Helm | v1.106.6 |
@@ -44,13 +43,13 @@ Single-node [K3s](https://k3s.io) cluster managed entirely through [Argo CD](htt
 │   └── <app>/
 │       ├── application.yaml     # Argo CD Application resource
 │       ├── project.yaml         # What the application is allowed to deploy
-│       ├── onepassword-item.yaml # 1Password-synced Secret (if needed)
+│       ├── external-secret.yaml # Secret from Google Secret Manager (if needed)
 │       └── resources/           # Additional resources (if needed)
 ├── nixos/                       # Node operating system (NixOS flake)
 │   ├── flake.nix
 │   └── hosts/raspberrypi/       # Base system, K3s, Kata, disk layout
 ├── terraform/
-│   ├── google/                  # Google Cloud sign-in for pods, run by hand
+│   ├── google/                  # Google Cloud sign-in for pods and empty secrets, run by hand
 │   └── grafana/                 # Grafana Cloud config (contact points, OnCall, notification policies)
 ├── policy.hujson                # Tailscale ACL policy (GitOps-managed)
 ├── scripts/                     # Utility scripts
@@ -66,7 +65,7 @@ A new application needs its own `project.yaml`, because the `default` project bl
 
 - A Raspberry Pi 5 running the NixOS config in `nixos/` (see [Node](#node))
 - `kubectl` configured for the cluster
-- [`op`](https://developer.1password.com/docs/cli/) CLI signed in to the 1Password account
+- [`op`](https://developer.1password.com/docs/cli/) CLI signed in to the 1Password account, which has the credentials for OpenTofu
 
 ### Bootstrap
 
@@ -94,42 +93,33 @@ The boot partition keeps the last few generations under `nixos/`. If a new one d
 
 ### Secrets
 
-No secrets live in this repository, not even encrypted ones. Every Kubernetes `Secret` is a `OnePasswordItem` that the [1Password Operator](https://github.com/1Password/onepassword-operator) syncs from the `Homelab` vault (or `Wicek`, for wicek's own credentials). The operator polls every six hours.
+No secrets live in this repository, not even encrypted ones. They are in Google Secret Manager, and [External Secrets](https://external-secrets.io) copies them into the cluster every hour. Each namespace has a `SecretStore`, which signs in to Google without a stored key, and an `ExternalSecret` for every Kubernetes `Secret`.
 
-To apply a changed item right away, make the operator recheck only that item, then restart the app that uses it. For example, for the Discord bot:
+[`terraform/google/secrets.tf`](terraform/google/secrets.tf) lists the secrets and the namespace that may read each one. OpenTofu creates them empty. I add the values by hand, so they never end up in its state. Each value is a JSON object with the keys of the Kubernetes `Secret`, apart from `oncall-heartbeat`, which is just the URL.
+
+To change a value, copy the new one, add it as a new version, and make External Secrets fetch it. Then restart the app that uses it. For example, for the token of the Discord bot:
 
 ```sh
-$ kubectl -n discord-bot annotate onepassworditem/secrets refresh="$(date +%s)" --overwrite
-$ kubectl -n discord-bot get secret secrets \
-    -o jsonpath='{.metadata.annotations.operator\.1password\.io/item-version}' # Wait until this goes up
+$ export CLOUDSDK_CORE_PROJECT=xxczaki-homelab
+$ export CLOUDSDK_CORE_ACCOUNT=<personal Google account>
+$ gcloud secrets versions access latest --secret=discord-bot |
+    jq --arg value "$(pbpaste)" '.token = $value' |
+    gcloud secrets versions add discord-bot --data-file=-
+$ kubectl -n discord-bot annotate externalsecret/secrets force-sync="$(date +%s)" --overwrite
 $ kubectl -n discord-bot rollout restart deployment/discord-bot
 ```
 
-Don't restart the operator for this. It rechecks every item, which uses up more of the 1,000 requests a day that all service accounts share, and it doesn't restart the apps.
+Once the new value works, destroy the old version (`gcloud secrets versions destroy`), because Google charges for every version that still exists.
 
-The operator's own service account token is the one bootstrap secret. It is stored in the `Homelab` vault as `onepassword-operator-service-account` and created by hand on a fresh cluster:
+The key to the Longhorn volumes (`longhorn-volume-encryption`) has a second copy in 1Password, because the volumes and their backups can't be read without it.
 
-```sh
-$ kubectl create namespace onepassword
-$ kubectl -n onepassword create secret generic onepassword-service-account-token \
-    --from-literal=token="$(op read 'op://Homelab/onepassword-operator-service-account/credential')"
-```
-
-Wicek signs in to Google without a stored key. Google trusts the cluster's service account tokens (Workload Identity Federation) and swaps one for short-lived access. It reads the public keys from GitHub Pages, so a new signing key only needs `scripts/update-oidc-jwks.sh`. The trust is set up in [`terraform/google`](terraform/google), which I run by hand, so CI has no access to my Google account:
+Wicek signs in to Google without a stored key too. Google trusts the cluster's service account tokens (Workload Identity Federation) and swaps one for short-lived access. It reads the public keys from GitHub Pages, so a new signing key only needs `scripts/update-oidc-jwks.sh`. The trust is set up in [`terraform/google`](terraform/google), which I run by hand, so CI has no access to my Google account:
 
 ```sh
 $ cd terraform/google
 $ export GOOGLE_OAUTH_ACCESS_TOKEN="$(gcloud auth print-access-token --account=<personal Google account>)"
 $ op run --env-file=tofu.env -- tofu init
 $ op run --env-file=tofu.env -- tofu plan
-```
-
-I'm moving these secrets to Google Secret Manager, which will replace the 1Password Operator. [External Secrets](https://external-secrets.io) copies them into the cluster and signs in the same way, so it needs no stored key either. OpenTofu creates the empty secrets and decides which namespace may read each one. The values are added by hand, so they never end up in its state. Each one is a JSON object with the keys of the Kubernetes `Secret`, apart from `oncall-heartbeat`, which is just the URL:
-
-```sh
-$ op read --no-newline 'op://Homelab/oncall-heartbeat/url' |
-    gcloud secrets versions add oncall-heartbeat --data-file=- \
-      --project=xxczaki-homelab --account=<personal Google account>
 ```
 
 OpenTofu inputs (Grafana tokens, the B2 state key and the state encryption passphrase) live in the `Homelab CI` vault, item `tofu-grafana`. GitHub Actions reads them with a read-only service account whose token is the `OP_SERVICE_ACCOUNT_TOKEN` secret of the `tofu` environment.
