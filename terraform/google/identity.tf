@@ -6,7 +6,8 @@ locals {
 
   # External Secrets signs in as these, one per namespace
   external_secrets_subjects = {
-    monitoring = "system:serviceaccount:monitoring:external-secrets"
+    for namespace in toset(values(local.secrets)) :
+    namespace => "system:serviceaccount:${namespace}:external-secrets"
   }
 
   trusted_subjects = concat([local.wicek_subject], values(local.external_secrets_subjects))
