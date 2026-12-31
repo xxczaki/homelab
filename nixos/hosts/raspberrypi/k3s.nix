@@ -277,7 +277,7 @@ in
     restartTriggers = [ gracefulShutdown ];
     # GOGC=50 runs the Go GC at 1.5x live heap instead of 2x, so the k3s
     # server's heap grows to ~1.2 GB instead of ~1.6 GB for ~800 MB of live
-    # data. Over half of that is CRD schemas, so every new CRD adds to it.
+    # data. Almost half of that is CRD schemas, so every new CRD adds to it.
     environment.GOGC = "50";
     # Keep the k3s cgroup (server with embedded etcd, containerd, shims) out
     # of swap. With swappiness=100 the kernel swaps part of the k3s heap, and
