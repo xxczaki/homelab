@@ -209,8 +209,8 @@ let
       "kube-reserved=memory=3Gi"
       # Evict a pod before the cap is reached: first the ones using more than
       # they requested, lowest priority first (the Wicek account browser).
-      # The kubelet's "available" runs about 1.3 GiB above MemAvailable here,
-      # so 1600Mi means roughly 300 MiB are really left. This is a soft
+      # The kubelet's "available" runs about 0.95 GiB above MemAvailable here,
+      # so 1600Mi means roughly 650 MiB are really left. This is a soft
       # threshold because a hard one would also shrink what pods can request.
       "eviction-soft=memory.available<1600Mi"
       "eviction-soft-grace-period=memory.available=30s"
@@ -276,7 +276,8 @@ in
     # The kubelet only reads this file when it starts.
     restartTriggers = [ gracefulShutdown ];
     # GOGC=50 runs the Go GC at 1.5x live heap instead of 2x, so the k3s
-    # server holds ~800 MB instead of ~1.2 GB for a ~550 MB live heap.
+    # server's heap grows to ~1.2 GB instead of ~1.6 GB for ~800 MB of live
+    # data. Over half of that is CRD schemas, so every new CRD adds to it.
     environment.GOGC = "50";
     # Keep the k3s cgroup (server with embedded etcd, containerd, shims) out
     # of swap. With swappiness=100 the kernel swaps part of the k3s heap, and
