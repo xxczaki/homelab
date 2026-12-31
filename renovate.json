@@ -70,8 +70,8 @@
 			"automerge": false
 		},
 		{
-			"description": "Tofu providers run with the Grafana and state secrets as soon as they reach main, so merge them by hand",
-			"matchFileNames": ["terraform/grafana/**"],
+			"description": "Tofu providers run with secrets, and CI doesn't plan every folder, so merge them by hand",
+			"matchFileNames": ["terraform/**"],
 			"automerge": false
 		},
 		{
